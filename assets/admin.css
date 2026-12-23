@@ -1,0 +1,83 @@
+.honeill-mdg-page {
+    max-width: 960px;
+}
+
+.honeill-mdg-page h2 {
+    margin-top: 28px;
+}
+
+.honeill-mdg-page progress {
+    width: min(320px, 100%);
+    vertical-align: middle;
+}
+
+.honeill-mdg-page textarea.regular-text {
+    max-width: 100%;
+}
+
+.honeill-mdg-scroll {
+    overflow-x: auto;
+}
+
+.honeill-mdg-log-context {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Help tab: the same rules in every Honeill plugin apart from the prefix. */
+.honeill-mdg-help {
+    max-width: 52rem;
+}
+
+.honeill-mdg-help__nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin: 12px 0 0;
+}
+
+.honeill-mdg-help__nav li {
+    margin: 0;
+}
+
+.honeill-mdg-help__nav a {
+    display: inline-block;
+    padding: 4px 0;
+}
+
+.honeill-mdg-help section {
+    scroll-margin-top: 48px;
+}
+
+.honeill-mdg-help h2 {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #dcdcde;
+}
+
+.honeill-mdg-help dt {
+    margin-top: 14px;
+    font-weight: 600;
+}
+
+.honeill-mdg-help dd {
+    margin: 4px 0 0;
+}
+
+.honeill-mdg-help code {
+    overflow-wrap: anywhere;
+}
+
+.honeill-mdg-help pre {
+    margin: 8px 0 16px;
+    padding: 12px;
+    border: 1px solid #dcdcde;
+    background: #f6f7f7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.honeill-mdg-help pre code {
+    padding: 0;
+    background: none;
+}

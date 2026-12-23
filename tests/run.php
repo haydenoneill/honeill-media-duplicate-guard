@@ -1,0 +1,94 @@
+<?php
+/**
+ * Logic and Public API checks that don't need WordPress. Run: php tests/run.php
+ */
+
+require __DIR__ . '/harness.php';
+
+$root_dir = dirname(__DIR__);
+$fixtures = __DIR__ . '/fixtures/fingerprints';
+$add = static function (string $name, string $folder = '2024/05', string $status = 'inherit') use ($wpdb, $uploads, $fixtures): int {
+    if (!is_dir($uploads . '/' . $folder)) {
+        mkdir($uploads . '/' . $folder, 0777, true);
+    }
+    $file = $folder . '/' . uniqid() . '-' . $name;
+    copy($fixtures . '/' . $name, $uploads . '/' . $file);
+    $wpdb->insert('wp_posts', array('post_type' => 'attachment', 'post_status' => $status, 'post_title' => $name, 'post_mime_type' => 'image/png'));
+    $id = (int) $wpdb->insert_id;
+    update_post_meta($id, '_wp_attached_file', $file);
+    return $id;
+};
+
+// --- Settings
+check('folders: slashes trimmed, anything that climbs out dropped', honeill_mdg_clean_folders("/2019/03/\n../secret\na/../b\npress kit, logos"), array('2019/03', 'press kit', 'logos'));
+check('types: dots and case don\'t matter', honeill_mdg_clean_types('.GIF, svg gif'), array('gif', 'svg'));
+check('ids: only numbers, once each', honeill_mdg_clean_ids('12, x, 7 12 0'), array(12, 7));
+check('settings: defaults', honeill_mdg_settings(), array('strictness' => 6, 'folders' => array(), 'types' => array(), 'ids' => array()));
+update_option('honeill_mdg_settings', array('strictness' => 99));
+check('settings: strictness stays within the shared limit', honeill_mdg_settings()['strictness'], 20);
+delete_option('honeill_mdg_settings');
+
+// --- Getting to know the library
+$photo = $add('photo.png');
+$logo = $add('logo.png');
+$binned = $add('wide.png', '2024/05', 'trash');
+check('before the table is made, the library isn\'t known', honeill_mdg_knows_library(), false);
+honeill_mdg_setup();
+check('set-up books the catch-up and the daily task', $GLOBALS['stub']['scheduled'], array('honeill_mdg_daily', 'honeill_mdg_catch_up'));
+Honeill_MDG_Fingerprints::install();
+check('both images are still to do; the binned one doesn\'t count', array(honeill_mdg_count_images(), honeill_mdg_left()), array(2, 2));
+add_option('honeill_mdg_lock', time());
+$step = honeill_mdg_catch_up_step(5);
+check('a step leaves the work to the one already running', array($step['worked'], $step['left']), array(false, 2));
+update_option('honeill_mdg_lock', time() - 600);
+$step = honeill_mdg_catch_up_step(5);
+check('a step takes over from one that never finished, and finishes', $step, array('total' => 2, 'left' => 0, 'worked' => true, 'failed' => false));
+check('the lock is gone and the library is known', array(get_option('honeill_mdg_lock'), honeill_mdg_knows_library()), array(false, true));
+
+// --- Matches
+$sha = hash_file('sha256', $fixtures . '/photo.png');
+$size = filesize($fixtures . '/photo.png');
+check('an exact copy is found by size and hash', Honeill_MDG_Fingerprints::find_exact($size, $sha), array($photo));
+$wide = $fixtures . '/wide.png';
+check('a binned image is never found', Honeill_MDG_Fingerprints::find_exact(filesize($wide), hash_file('sha256', $wide)), array());
+check('the same picture looks alike', array_key_first(Honeill_MDG_Fingerprints::find_similar($fixtures . '/photo.png', 6)), $photo);
+check('offered: nothing left out', honeill_mdg_offerable(array($photo, $logo)), array($photo, $logo));
+update_option('honeill_mdg_settings', array('ids' => array($photo)));
+check('offered: not an image left out by ID', honeill_mdg_offerable(array($photo, $logo)), array($logo));
+$press = $add('photo.png', 'press');
+$pressed = $add('photo.png', 'pressroom');
+update_option('honeill_mdg_settings', array('folders' => array('press')));
+check('offered: not one in a folder left out, though a folder with a longer name is fine', honeill_mdg_offerable(array($press, $pressed)), array($pressed));
+update_option('honeill_mdg_settings', array('types' => array('png')));
+check('offered: not one of a type left out', honeill_mdg_offerable(array($photo, $press)), array());
+delete_option('honeill_mdg_settings');
+check('only a real upload is ever opened', honeill_mdg_look_alikes(array('tmp_name' => $fixtures . '/photo.png', 'error' => 0)), array());
+
+// --- Counts
+function wp_max_upload_size() { return 1000; }
+honeill_mdg_chosen(new WP_REST_Request(array('choice' => 'use', 'size' => 400)));
+honeill_mdg_chosen(new WP_REST_Request(array('choice' => 'skip', 'size' => 999999)));
+honeill_mdg_chosen(new WP_REST_Request(array('choice' => 'upload', 'size' => 50)));
+check('counts: what was kept out, and never more than an upload can be', honeill_mdg_totals(), array('use' => 1, 'upload' => 1, 'skip' => 1, 'bytes' => 1400));
+
+// --- Public API: README's list. Never renamed or removed in a minor release.
+add_filter('honeill_mdg_matches', static function ($ids) use ($photo) { return array_diff($ids, array($photo)); });
+check('API: honeill_mdg_matches can remove a match', honeill_mdg_offerable(array($photo, $logo)), array($logo));
+
+// --- What is stored is removed
+$code = '';
+foreach (array_merge(glob($root_dir . '/*.php'), glob($root_dir . '/includes/*.php')) as $file) {
+    $code .= basename($file) === 'uninstall.php' ? '' : file_get_contents($file);
+}
+preg_match_all("/(?:add|update)_option\('honeill_mdg_([a-z_]+)'/", $code, $options);
+$uninstall = (string) file_get_contents($root_dir . '/uninstall.php');
+$forgotten = array_filter(array_unique($options[1]), static function ($name) use ($uninstall) { return strpos($uninstall, "'" . $name . "'") === false; });
+check('uninstall removes every option', array_values($forgotten), array());
+check('versions agree', array(preg_match('/^ \* Version: (.+)$/m', (string) file_get_contents($root_dir . '/honeill-media-duplicate-guard.php'), $header), preg_match('/^Stable tag: (.+)$/m', (string) file_get_contents($root_dir . '/readme.txt'), $stable), $header[1] ?? '', preg_match("/HONEILL_MDG_VERSION = '" . preg_quote($stable[1] ?? 'x', '/') . "'/", $code)), array(1, 1, $stable[1] ?? 'x', 1));
+
+foreach (array('fingerprints-contract.php', 'telemetry.php') as $other) {
+    passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/' . $other), $code_out);
+    $failures += $code_out ? 1 : 0;
+}
+echo $failures ? "\n{$failures} check(s) failed.\n" : "\nAll checks passed.\n";
+exit($failures ? 1 : 0);
