@@ -97,6 +97,13 @@ No. The Guard stops new duplicates; the Manager cleans up old ones. Use either, 
 
 Yes. Each site has its own media library, so each is checked by itself.
 
+== Screenshots ==
+
+1. The question you see when an image is already in your media library, with the two side by side.
+2. The same picture at another size or in another format: choose which of your images to use.
+3. It works in the block editor too: "Use the existing image" puts the one you have in the block.
+4. Settings: how alike two pictures must be, what is never offered, and how many duplicates it has caught.
+
 == Changelog ==
 
 = 1.0.0 =

@@ -7,6 +7,8 @@ Stops duplicate images getting into a WordPress media library: every image is ch
 ![Requires PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
 ![License GPLv2+](https://img.shields.io/badge/license-GPLv2%2B-blue)
 
+**Install it from WordPress.org:** <https://wordpress.org/plugins/honeill-media-duplicate-guard/>
+
 This file is for developers. Site owners: the description and FAQs are in [`readme.txt`](readme.txt), and the plugin has a **Help** tab under **Media → Honeill Media Duplicate Guard**. How the plugin is put together is in [`docs/architecture.md`](docs/architecture.md).
 
 ## What it does
