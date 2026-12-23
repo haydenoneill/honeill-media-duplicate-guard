@@ -66,10 +66,15 @@ check('only a real upload is ever opened', honeill_mdg_look_alikes(array('tmp_na
 
 // --- Counts
 function wp_max_upload_size() { return 1000; }
-honeill_mdg_chosen(new WP_REST_Request(array('choice' => 'use', 'size' => 400)));
-honeill_mdg_chosen(new WP_REST_Request(array('choice' => 'skip', 'size' => 999999)));
-honeill_mdg_chosen(new WP_REST_Request(array('choice' => 'upload', 'size' => 50)));
-check('counts: what was kept out, and never more than an upload can be', honeill_mdg_totals(), array('use' => 1, 'upload' => 1, 'skip' => 1, 'bytes' => 1400));
+honeill_mdg_chosen(new WP_REST_Request(array('choice' => 'use', 'kind' => 'exact', 'size' => 400)));
+honeill_mdg_chosen(new WP_REST_Request(array('choice' => 'skip', 'kind' => 'similar', 'size' => 999999)));
+honeill_mdg_chosen(new WP_REST_Request(array('choice' => 'upload', 'kind' => 'similar', 'size' => 50)));
+check('counts: what was kept out, and never more than an upload can be', honeill_mdg_totals(), array('use' => 1, 'upload' => 1, 'skip' => 1, 'bytes' => 1400, 'exact' => 1, 'similar' => 2, 'similar_upload' => 1));
+update_option('honeill_mdg_totals', array('use' => 3, 'bytes' => 10));
+check('counts: ones saved before a kind was noted are kept', array(honeill_mdg_totals()['use'], honeill_mdg_totals()['similar']), array(3, 0));
+$metrics = honeill_mdg_telemetry_metrics(array());
+check('feature counts: the names the telemetry site knows', array_keys($metrics), array('matches_exact', 'matches_similar', 'chose_existing', 'chose_upload', 'chose_skip', 'similar_uploaded', 'bytes_kept_out', 'strictness', 'images_fingerprinted', 'library_done', 'with_manager'));
+check('feature counts: only numbers, a yes or no, and the strictness from its fixed list', array($metrics['chose_existing'], $metrics['strictness'], $metrics['images_fingerprinted'] > 0, $metrics['library_done'], $metrics['with_manager']), array(3, '6', true, true, false));
 
 // --- Public API: README's list. Never renamed or removed in a minor release.
 add_filter('honeill_mdg_matches', static function ($ids) use ($photo) { return array_diff($ids, array($photo)); });

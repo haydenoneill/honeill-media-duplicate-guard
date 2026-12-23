@@ -291,7 +291,7 @@
 					if ( decision.all ) {
 						remembered[ result.kind ] = decision.action;
 					}
-					wp.apiFetch( { path: ROUTE + 'chosen', method: 'POST', data: { choice: decision.action, size: file.size } } ).catch( () => {} );
+					wp.apiFetch( { path: ROUTE + 'chosen', method: 'POST', data: { choice: decision.action, kind: result.kind === 'similar' ? 'similar' : 'exact', size: file.size } } ).catch( () => {} );
 				}
 				if ( decision.action === 'upload' && result.sha ) {
 					uploading.add( result.sha );

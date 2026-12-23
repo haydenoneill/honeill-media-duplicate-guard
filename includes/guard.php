@@ -49,6 +49,7 @@ function honeill_mdg_routes() {
         'permission_callback' => $can_upload,
         'args' => array(
             'choice' => array('type' => 'string', 'enum' => array('use', 'upload', 'skip'), 'required' => true),
+            'kind' => array('type' => 'string', 'enum' => array('exact', 'similar'), 'required' => true),
             'size' => array('type' => 'integer', 'minimum' => 0, 'default' => 0),
         ),
     ));
@@ -143,12 +144,15 @@ function honeill_mdg_describe($id) {
     );
 }
 
-/** Counts what was chosen, for the plugin's own screen. Numbers only: not which file, or who. */
+/** Counts what was chosen, for the plugin's own screen and the feature counts. Numbers only: not which file, or who. */
 function honeill_mdg_chosen(WP_REST_Request $request) {
     $totals = honeill_mdg_totals();
     $totals[$request['choice']]++;
+    $totals[$request['kind']]++;
     if ($request['choice'] !== 'upload') {
         $totals['bytes'] += min((int) $request['size'], wp_max_upload_size());
+    } elseif ($request['kind'] === 'similar') {
+        $totals['similar_upload']++;
     }
     // ponytail: read, add, write; two people choosing in the same instant can lose one count.
     update_option('honeill_mdg_totals', $totals, false);
@@ -156,9 +160,31 @@ function honeill_mdg_chosen(WP_REST_Request $request) {
     return array('ok' => true);
 }
 
-/** @return array{use:int,upload:int,skip:int,bytes:int} */
+/** @return array{use:int,upload:int,skip:int,bytes:int,exact:int,similar:int,similar_upload:int} */
 function honeill_mdg_totals() {
+    $none = array('use' => 0, 'upload' => 0, 'skip' => 0, 'bytes' => 0, 'exact' => 0, 'similar' => 0, 'similar_upload' => 0);
     $saved = get_option('honeill_mdg_totals', array());
 
-    return array_map('intval', array_intersect_key(is_array($saved) ? $saved : array(), array('use' => 0, 'upload' => 0, 'skip' => 0, 'bytes' => 0))) + array('use' => 0, 'upload' => 0, 'skip' => 0, 'bytes' => 0);
+    return array_map('intval', array_intersect_key(is_array($saved) ? $saved : array(), $none)) + $none;
+}
+
+add_filter('honeill_mdg_telemetry_metrics', 'honeill_mdg_telemetry_metrics');
+/** The feature counts, sent only with their own yes. The telemetry site keeps only the names it knows. */
+function honeill_mdg_telemetry_metrics($metrics) {
+    $totals = honeill_mdg_totals();
+    $images = honeill_mdg_count_images();
+
+    return array_merge((array) $metrics, array(
+        'matches_exact' => $totals['exact'],
+        'matches_similar' => $totals['similar'],
+        'chose_existing' => $totals['use'],
+        'chose_upload' => $totals['upload'],
+        'chose_skip' => $totals['skip'],
+        'similar_uploaded' => $totals['similar_upload'],
+        'bytes_kept_out' => $totals['bytes'],
+        'strictness' => (string) honeill_mdg_settings()['strictness'],
+        'images_fingerprinted' => Honeill_MDG_Fingerprints::ready() ? max(0, $images - honeill_mdg_left()) : 0,
+        'library_done' => honeill_mdg_knows_library(),
+        'with_manager' => class_exists('Honeill_MDM', false),
+    ));
 }

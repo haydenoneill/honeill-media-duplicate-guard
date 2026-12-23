@@ -39,6 +39,7 @@ Never renamed or removed in a minor release.
 |---|---|---|
 | `honeill_mdg_matches` | filter | The attachment IDs about to be offered, best match first. An empty array lets the upload through |
 | `honeill_mdg_log_days`, `honeill_mdg_log_max_rows` | filters | How long log entries are kept (30 days), and how many (1,000) |
+| `honeill_mdg_telemetry_metrics` | filter | The feature counts sent with usage statistics, when shared |
 | `wp honeill-mdg fingerprint` | WP-CLI | Fingerprints every image that has none yet |
 | `wp honeill-mdg diagnostics [clear]` | WP-CLI | Shows the log, or empties it |
 
@@ -58,7 +59,7 @@ Nothing leaves the site apart from the opt-in usage statistics below. The small 
 
 ## Usage statistics (opt-in)
 
-Off by default, and nothing is sent until an administrator says yes. Then, once a week, the plugin sends its author basic site information: the plugin version, a random ID for the site, the site address, WordPress/PHP/database versions, language, whether it's a multisite, user/post/page/media counts, the web server's name (without its version), the theme name and the PHP memory limit. The site address can identify a person or business, so it's treated as personal data. Opting out or deleting the plugin asks for the site's data to be erased, retrying for up to a day; anything left is deleted after 12 months without a report. Full details: the External services section of `readme.txt` and <https://plugin-telemetry.haydenoneill.co.uk/privacy>. The code is in `includes/telemetry.php`.
+Off by default, and nothing is sent until an administrator says yes. Then, once a week, the plugin sends its author basic site information: the plugin version, a random ID for the site, the site address, WordPress/PHP/database versions, language, whether it's a multisite, user/post/page/media counts, the web server's name (without its version), the theme name and the PHP memory limit. The site address can identify a person or business, so it's treated as personal data. Counts of what the plugin itself has done are a separate question with their own yes, and never include content. When a version adds to those counts, a site that already agreed is asked again, with the addition named, and sends it only after a yes. Opting out or deleting the plugin asks for the site's data to be erased, retrying for up to a day; anything left is deleted after 12 months without a report. Full details: the External services section of `readme.txt` and <https://plugin-telemetry.haydenoneill.co.uk/privacy>. The code is in `includes/telemetry.php`.
 
 ## Development
 
