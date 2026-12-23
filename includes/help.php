@@ -126,7 +126,7 @@ function honeill_mdg_help_sections() {
     $sections['privacy'] = array(
         'title' => __('Privacy and your data', 'honeill-media-duplicate-guard'),
         'html' => '<p>' . esc_html__('Everything happens between your browser and your own site. To check an image, your browser sends the file\'s size, a fingerprint of it and a copy a few hundred pixels wide to your site. The small copy is deleted as soon as it has been compared, and nothing is kept about an image you decide not to upload.', 'honeill-media-duplicate-guard') . '</p>'
-            . '<p>' . esc_html__('The plugin stores a fingerprint and a file size for each image in the media library, your settings, a log of problems, and a count of how often each answer was chosen (not by whom, or for which image).', 'honeill-media-duplicate-guard') . '</p>'
+            . '<p>' . esc_html__('The plugin stores a fingerprint and a file size for each image in the media library, your settings, a log of problems, and counts of the duplicates it found and the answers chosen (not by whom, or for which image).', 'honeill-media-duplicate-guard') . '</p>'
             . honeill_mdg_help_statistics()
             . '<p>' . esc_html__('Deleting the plugin removes all of that. If Honeill Media Duplicate Manager is installed too, the image fingerprints stay, because it uses them.', 'honeill-media-duplicate-guard') . '</p>',
     );

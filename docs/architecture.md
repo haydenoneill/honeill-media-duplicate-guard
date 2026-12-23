@@ -55,7 +55,7 @@ WordPress has two ways in, and since 7.1 and 7.2 a second route behind each of t
 
 `POST /check` needs `upload_files` and WordPress's REST nonce. It takes `size`, `sha256` and an optional `image`. The image must be a real upload, a PNG or JPEG, at most 1,024 pixels a side and 2 MB; it is given a proper file name in the temporary folder, fingerprinted, and deleted. Exact copies answer with the oldest one; look-alikes with the five closest. Settings and `honeill_mdg_matches` are applied to both.
 
-`POST /chosen` adds one to a count. `POST /catch-up` (administrators) does one step of the library.
+`POST /chosen` adds one to the counts of answers and of matches. `POST /catch-up` (administrators) does one step of the library.
 
 Measured on MariaDB: with 25,000 images an exact lookup takes 3 ms and a look-alike 0.1 s; with 100,000, 3 ms and 0.4 s.
 
@@ -74,7 +74,7 @@ Media Duplicate Manager's `docs/architecture.md`, "Fingerprints", is the referen
 | Table | `{prefix}honeill_media_fingerprints` | One row per image, shared; its layout version is in option `honeill_media_fingerprints_db` |
 | Table | `{prefix}honeill_mdg_log` | Diagnostics, 30 days and 1,000 rows |
 | Option | `honeill_mdg_settings` | Strictness, and the folders, types and IDs left out |
-| Option | `honeill_mdg_totals` | How often each answer was chosen, and the bytes not uploaded |
+| Option | `honeill_mdg_totals` | How often each answer was chosen, how many matches were exact and how many look-alikes, look-alikes uploaded anyway, and the bytes not uploaded. Shown in part on the Settings tab, and sent as feature counts where a site agreed to them |
 | Option | `honeill_mdg_caught_up`, `_lock` | When the library was first finished (0 while it isn't); the step now running |
 | Option | `honeill_mdg_upgraded`, `_log_level`, `_log_db`, `_telemetry`, `_telemetry_counts`, `_telemetry_counts_list`, `_telemetry_counts_asked`, `_telemetry_forget`, `_install_id` | The upgrade marker, and the shared logger and telemetry |
 | Transient | `honeill_mdg_notice_{user}` | A one-shot notice |

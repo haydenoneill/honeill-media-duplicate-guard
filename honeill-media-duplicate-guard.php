@@ -28,7 +28,9 @@ honeill_mdg_upgrade();
 require_once __DIR__ . '/includes/logger.php';
 Honeill_MDG_Logger::boot();
 require_once __DIR__ . '/includes/telemetry.php';
-Honeill_MDG_Telemetry::boot(__FILE__, HONEILL_MDG_VERSION, array('media_page_honeill-media-duplicate-guard'));
+Honeill_MDG_Telemetry::boot(__FILE__, HONEILL_MDG_VERSION, array('media_page_honeill-media-duplicate-guard'), static function () {
+    return __('how often each answer was chosen when an image was already there, how many of those images were exact copies and how many looked the same, how much was kept out of the media library, how alike pictures must be to count as a match, how many images have a fingerprint and whether that has finished, and whether Honeill Media Duplicate Manager is active too (never which images, or who chose what)', 'honeill-media-duplicate-guard');
+});
 require_once __DIR__ . '/includes/fingerprints.php';
 require_once __DIR__ . '/includes/settings.php';
 require_once __DIR__ . '/includes/library.php';
