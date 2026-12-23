@@ -1,6 +1,6 @@
 # Honeill Media Duplicate Guard: requirements
 
-- **Stage:** Built (1.0.0) · **Decided by Hayden:** 23 December 2026
+- **Stage:** Released (1.0.0) · **Decided by Hayden:** 23 December 2026
 - **Architecture:** [architecture.md](architecture.md)
 
 ## Problem
