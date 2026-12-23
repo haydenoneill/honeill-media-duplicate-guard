@@ -37,6 +37,8 @@ An office of five shares one website. Everyone keeps their own copy of the compa
 
 **Already full of duplicates?** [Honeill Media Duplicate Manager](https://wordpress.org/plugins/honeill-media-duplicate-manager/) finds and merges the copies you have. Each plugin works without the other, and together they share their results.
 
+**Disclaimer:** This plugin is free software, provided as is and with no warranty, as its GPL licence says. Try it on a staging site first and keep current backups. To the extent the law allows, the author accepts no liability for any loss or damage from using it.
+
 == How to use it ==
 
 1. Activate the plugin. The Plugins screen shows it getting to know your media library. You can carry on working: it continues in the background.
@@ -57,7 +59,8 @@ The `honeill_mdg_matches` filter changes which images are offered, and `wp honei
 * **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased, and keeps asking for up to a day if the request fails; anything not erased that way is deleted automatically after 12 months without a report.
 * **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server type (for example Apache or nginx, without its version), the active theme's name and the PHP memory limit. Your site address can identify you or your business, so it is treated as personal data; no content, passwords or anything about your visitors is sent.
 * **Feature counts, only with a separate yes (asked as its own question after you allow usage statistics):** how often each answer was chosen when an image was already there, how many of those images were exact copies and how many looked the same, how much was kept out of the media library, how alike pictures must be to count as a match, how many images have a fingerprint and whether that has finished, and whether Honeill Media Duplicate Manager is active too. Never which images, their names, or who chose what. If a count is ever added, sites that already share feature counts are asked again with the new one named, and send it only if they agree.
-* **Privacy and terms:** https://plugin-telemetry.haydenoneill.co.uk/privacy
+* **Privacy policy:** https://plugin-telemetry.haydenoneill.co.uk/privacy?utm_source=honeill-media-duplicate-guard&utm_medium=wordpress-org&utm_campaign=usage-statistics
+* **Terms of use:** https://plugin-telemetry.haydenoneill.co.uk/terms?utm_source=honeill-media-duplicate-guard&utm_medium=wordpress-org&utm_campaign=usage-statistics
 
 == Installation ==
 
