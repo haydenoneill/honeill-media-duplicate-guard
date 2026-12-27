@@ -71,6 +71,11 @@ function honeill_mdg_routes() {
 function honeill_mdg_check(WP_REST_Request $request) {
     $answer = array('kind' => 'none', 'matches' => array(), 'sure' => honeill_mdg_knows_library());
 
+    // Look-alikes first, though an exact copy counts for more: the search for one reads the files of that size again and
+    // empties the row of an image that has changed since (image optimisers change every upload), fingerprint included.
+    $files = $request->get_file_params();
+    $found = isset($files['image']) ? honeill_mdg_look_alikes((array) $files['image']) : array();
+
     $ids = honeill_mdg_offerable(Honeill_MDG_Fingerprints::find_exact((int) $request['size'], (string) $request['sha256']));
     if ($ids) {
         $answer['kind'] = 'exact';
@@ -78,8 +83,6 @@ function honeill_mdg_check(WP_REST_Request $request) {
         return $answer;
     }
 
-    $files = $request->get_file_params();
-    $found = isset($files['image']) ? honeill_mdg_look_alikes((array) $files['image']) : array();
     foreach (array_slice(honeill_mdg_offerable(array_keys($found)), 0, 5) as $id) {
         $answer['kind'] = 'similar';
         $answer['matches'][] = honeill_mdg_describe($id);
@@ -121,11 +124,33 @@ function honeill_mdg_look_alikes(array $upload) {
     require_once ABSPATH . 'wp-admin/includes/file.php';
     $temp = wp_tempnam('honeill-mdg');
     $file = $temp . $types[$dims[2]];
-    $found = copy($sent, $file) ? Honeill_MDG_Fingerprints::find_similar($file, honeill_mdg_settings()['strictness']) : array();
-    wp_delete_file($file);
-    wp_delete_file($temp);
+    try {
+        return copy($sent, $file) ? honeill_mdg_find_similar($file) : array();
+    } finally {
+        wp_delete_file($file);
+        wp_delete_file($temp);
+    }
+}
 
-    return $found;
+/**
+ * Look-alikes by what their files are now. An image can change after its fingerprint was made (cropped in WordPress's
+ * image editor, optimised, replaced, deleted from the server): one that did gets a new fingerprint before it is offered.
+ *
+ * @return array<int,int> Attachment ID => how many of 64 bits differ, closest first.
+ */
+function honeill_mdg_find_similar($file) {
+    $strictness = honeill_mdg_settings()['strictness'];
+    $found = Honeill_MDG_Fingerprints::find_similar($file, $strictness);
+    $changed = 0;
+    foreach (array_keys($found) as $id) {
+        $row = Honeill_MDG_Fingerprints::size($id); // reads the file's size and time again
+        if ($row && $row->visual_hash === '') {
+            Honeill_MDG_Fingerprints::visual($id);
+            $changed++;
+        }
+    }
+
+    return $changed ? Honeill_MDG_Fingerprints::find_similar($file, $strictness) : $found;
 }
 
 /** @return array<string,mixed> What the question shows about an image in the library. */
@@ -183,7 +208,7 @@ function honeill_mdg_telemetry_metrics($metrics) {
         'similar_uploaded' => $totals['similar_upload'],
         'bytes_kept_out' => $totals['bytes'],
         'strictness' => (string) honeill_mdg_settings()['strictness'],
-        'images_fingerprinted' => Honeill_MDG_Fingerprints::ready() ? max(0, $images - honeill_mdg_left()) : 0,
+        'images_fingerprinted' => Honeill_MDG_Fingerprints::ready() ? max(0, $images - honeill_mdg_left() - honeill_mdg_unreadable()) : 0,
         'library_done' => honeill_mdg_knows_library(),
         'with_manager' => class_exists('Honeill_MDM', false),
     ));

@@ -49,7 +49,7 @@ function honeill_mdg_nonce_field($action) {
 
 function honeill_mdg_verify($action) {
     if (!current_user_can('manage_options')) {
-        wp_die(esc_html__('You do not have permission to do this.', 'honeill-media-duplicate-guard'));
+        wp_die(esc_html__('You do not have permission to do this.', 'honeill-media-duplicate-guard'), '', array('response' => 403));
     }
     check_admin_referer($action);
 }
@@ -107,7 +107,7 @@ function honeill_mdg_page() {
     $notice = get_transient('honeill_mdg_notice_' . get_current_user_id());
     if (is_string($notice)) {
         delete_transient('honeill_mdg_notice_' . get_current_user_id());
-        echo '<div class="notice notice-success"><p>' . esc_html($notice) . '</p></div>';
+        echo '<div class="notice notice-success is-dismissible"><p>' . esc_html($notice) . '</p></div>';
     }
 
     if ($tab === 'help') {
@@ -124,7 +124,12 @@ function honeill_mdg_settings_tab() {
     echo '<p>' . esc_html__('Every image is checked before it is uploaded. If you already have it, or one that looks the same, you are asked whether to use that one instead.', 'honeill-media-duplicate-guard') . ' <a href="' . esc_url(honeill_mdg_help_url('start')) . '">' . esc_html__('How it works', 'honeill-media-duplicate-guard') . '</a></p>';
 
     echo '<h2>' . esc_html__('Your media library', 'honeill-media-duplicate-guard') . '</h2>';
-    if (honeill_mdg_knows_library()) {
+    $unreadable = honeill_mdg_unreadable();
+    if (honeill_mdg_knows_library() && $unreadable) {
+        $images = honeill_mdg_count_images();
+        /* translators: 1: number of images that can be recognised, 2: number of images in the library. */
+        echo '<p>' . esc_html(sprintf(__('New uploads are checked against %1$s of the %2$s images in your media library. The files of the others can\'t be read on this server, so a copy of one of those goes in without a question.', 'honeill-media-duplicate-guard'), number_format_i18n($images - $unreadable), number_format_i18n($images))) . ' <a href="' . esc_url(honeill_mdg_help_url('troubleshooting')) . '">' . esc_html__('Why files can\'t be read', 'honeill-media-duplicate-guard') . '</a></p>';
+    } elseif (honeill_mdg_knows_library()) {
         $images = honeill_mdg_count_images();
         /* translators: %s: number of images. */
         echo '<p>' . esc_html(sprintf(_n('New uploads are checked against the %s image in your media library.', 'New uploads are checked against all %s images in your media library.', $images, 'honeill-media-duplicate-guard'), number_format_i18n($images))) . '</p>';
@@ -181,67 +186,24 @@ function honeill_mdg_save_settings() {
 
 function honeill_mdg_save_log() {
     honeill_mdg_verify('honeill_mdg_log');
-    if (isset($_POST['clear'])) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- honeill_mdg_verify() above
-        Honeill_MDG_Logger::clear();
-        honeill_mdg_done(__('Log cleared.', 'honeill-media-duplicate-guard'), 'diagnostics');
-    }
-    Honeill_MDG_Logger::set_level(isset($_POST['level']) ? absint($_POST['level']) : Honeill_MDG_Logger::WARNING); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- honeill_mdg_verify() above
-    honeill_mdg_done(__('Logging level saved.', 'honeill-media-duplicate-guard'), 'diagnostics');
+    honeill_mdg_done(Honeill_MDG_Logger::save(), 'diagnostics');
 }
 
 function honeill_mdg_privacy_text() {
-    if (function_exists('wp_add_privacy_policy_content')) {
-        wp_add_privacy_policy_content('Honeill Media Duplicate Guard', '<p>' . esc_html__('When someone uploads an image to this site\'s media library, the site first compares it with the images already there, using the file\'s size, a fingerprint of it and a small copy. The small copy is deleted straight after the comparison. A fingerprint is kept for each image in the media library until the image is deleted. Nothing about visitors is collected.', 'honeill-media-duplicate-guard') . '</p>');
+    if (!function_exists('wp_add_privacy_policy_content')) {
+        return;
     }
+    $content = '<p class="privacy-policy-tutorial">' . esc_html__('Honeill Media Duplicate Guard compares each image someone uploads with the ones already in the media library, on your own server. It collects nothing about visitors, and keeps no note of who uploaded an image or what they chose. If people outside your own team can upload images to this site, you can use the text below.', 'honeill-media-duplicate-guard') . '</p>'
+        . '<p><strong class="privacy-policy-tutorial">' . esc_html__('Suggested text:', 'honeill-media-duplicate-guard') . ' </strong>'
+        . esc_html__('When you upload an image to this site, we first compare it with the images already here, using the file\'s size, a fingerprint of it and a small copy. The small copy is deleted straight after the comparison. A fingerprint is kept for each image in the media library until the image is deleted.', 'honeill-media-duplicate-guard') . '</p>';
+    wp_add_privacy_policy_content(__('Honeill Media Duplicate Guard', 'honeill-media-duplicate-guard'), wp_kses_post($content));
 }
 
 function honeill_mdg_diagnostics_tab() {
-    echo '<h2>' . esc_html__('Log', 'honeill-media-duplicate-guard') . '</h2>';
-    $level = Honeill_MDG_Logger::level();
-    $setting = get_option('honeill_mdg_log_level', array());
-    $names = array(1 => __('Error', 'honeill-media-duplicate-guard'), 2 => __('Warning', 'honeill-media-duplicate-guard'), 3 => __('Info', 'honeill-media-duplicate-guard'), 4 => __('Debug', 'honeill-media-duplicate-guard'));
-
-    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-    honeill_mdg_nonce_field('honeill_mdg_log');
-    echo '<input type="hidden" name="action" value="honeill_mdg_log">';
-    echo '<table class="form-table" role="presentation"><tr><th scope="row"><label for="honeill-mdg-log-level">' . esc_html__('What to record', 'honeill-media-duplicate-guard') . '</label></th><td><select id="honeill-mdg-log-level" name="level">';
-    foreach (Honeill_MDG_Logger::levels() as $value => $label) {
-        echo '<option value="' . esc_attr((string) $value) . '"' . selected($level, $value, false) . '>' . esc_html($label) . '</option>';
-    }
-    echo '</select>';
-    if ($level === Honeill_MDG_Logger::DEBUG && !empty($setting['until'])) {
-        /* translators: %s: date and time. */
-        echo '<p class="description">' . esc_html(sprintf(__('Debug logging switches itself off at %s.', 'honeill-media-duplicate-guard'), wp_date(get_option('date_format') . ' ' . get_option('time_format'), (int) $setting['until']))) . '</p>';
-    } else {
-        echo '<p class="description">' . esc_html__('Entries are kept for 30 days (at most 1,000).', 'honeill-media-duplicate-guard') . '</p>';
-    }
-    echo '</td></tr></table>';
-    submit_button(__('Save', 'honeill-media-duplicate-guard'), 'primary', 'submit', false, array('id' => ''));
-    echo '</form>';
-
-    $entries = Honeill_MDG_Logger::entries(Honeill_MDG_Logger::DEBUG, 200);
-    echo '<h2>' . esc_html__('Recent entries', 'honeill-media-duplicate-guard') . '</h2>';
-    if (!$entries) {
-        echo '<p>' . esc_html__('Nothing has been logged yet.', 'honeill-media-duplicate-guard') . '</p>';
-        return;
-    }
-    echo '<div class="honeill-mdg-scroll" role="region" tabindex="0" aria-label="' . esc_attr__('Log entries', 'honeill-media-duplicate-guard') . '"><table class="widefat striped"><caption class="screen-reader-text">' . esc_html__('Log entries, newest first', 'honeill-media-duplicate-guard') . '</caption><thead><tr><th scope="col">' . esc_html__('Time', 'honeill-media-duplicate-guard') . '</th><th scope="col">' . esc_html__('Level', 'honeill-media-duplicate-guard') . '</th><th scope="col">' . esc_html__('Message', 'honeill-media-duplicate-guard') . '</th></tr></thead><tbody>';
-    foreach ($entries as $row) {
-        $time = strtotime($row->logged_at . ' UTC');
-        echo '<tr><td>' . esc_html(wp_date(get_option('date_format') . ' ' . get_option('time_format'), $time ? $time : 0)) . '</td><td>' . esc_html($names[(int) $row->level] ?? '') . '</td><td>' . esc_html($row->message) . ' <code>' . esc_html($row->code) . '</code>';
-        if ($row->context !== '[]' && $row->context !== '') {
-            echo '<details><summary>' . esc_html__('Details', 'honeill-media-duplicate-guard') . '</summary><pre class="honeill-mdg-log-context">' . esc_html((string) wp_json_encode(json_decode($row->context, true), JSON_PRETTY_PRINT)) . '</pre></details>';
-        }
-        echo '</td></tr>';
-    }
-    echo '</tbody></table></div>';
-
-    echo '<h2>' . esc_html__('Copy for support', 'honeill-media-duplicate-guard') . '</h2>';
-    echo '<p><label for="honeill-mdg-log-export">' . esc_html__('The log as plain text, with secrets already removed.', 'honeill-media-duplicate-guard') . '</label></p>';
-    echo '<textarea id="honeill-mdg-log-export" class="large-text code" rows="8" readonly>' . esc_textarea('Honeill Media Duplicate Guard ' . HONEILL_MDG_VERSION . ', WordPress ' . get_bloginfo('version') . ', PHP ' . PHP_VERSION . "\n" . Honeill_MDG_Logger::export()) . '</textarea>';
-    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-    honeill_mdg_nonce_field('honeill_mdg_log');
-    echo '<input type="hidden" name="action" value="honeill_mdg_log"><input type="hidden" name="clear" value="1">';
-    submit_button(__('Clear log', 'honeill-media-duplicate-guard'), 'delete', 'submit', false, array('id' => ''));
-    echo '</form>';
+    Honeill_MDG_Logger::screen(array(
+        'action' => 'honeill_mdg_log',
+        'about' => __('What the plugin has been doing and anything that went wrong: whether it could make its table, and when it has finished with your library.', 'honeill-media-duplicate-guard'),
+        'never' => __('Nothing is noted about an image you decide not to upload.', 'honeill-media-duplicate-guard'),
+        'help' => honeill_mdg_help_url('troubleshooting'),
+    ));
 }

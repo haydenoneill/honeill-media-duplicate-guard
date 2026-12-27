@@ -10,12 +10,12 @@ if (!class_exists('SQLite3')) {
     exit(1);
 }
 
-define('ABSPATH', __DIR__ . '/');
 define('MINUTE_IN_SECONDS', 60);
 define('HOUR_IN_SECONDS', 3600);
 define('DAY_IN_SECONDS', 86400);
 
 $root = sys_get_temp_dir() . '/honeill-mdg-' . getmypid();
+define('ABSPATH', $root . '/');
 $uploads = $root . '/uploads';
 mkdir($uploads . '/2024/05', 0777, true);
 register_shutdown_function(static function () use ($root): void {
@@ -251,9 +251,14 @@ function dbDelta($queries)
 
 final class Honeill_MDG_Logger
 {
-    public static function __callStatic($name, $args) { $GLOBALS['stub']['logged'][] = $args[0]; }
+    public static function __callStatic($name, $args) { $GLOBALS['stub']['logged'][] = $args[0] ?? $name; }
 }
-final class WP_REST_Request extends ArrayObject {}
+final class WP_REST_Request extends ArrayObject
+{
+    public $files = array();
+
+    public function get_file_params() { return $this->files; }
+}
 
 foreach (array('fingerprints', 'settings', 'library', 'guard') as $file) {
     require dirname(__DIR__) . '/includes/' . $file . '.php';

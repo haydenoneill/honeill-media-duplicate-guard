@@ -114,6 +114,7 @@ label.honeill-mdg-match .honeill-mdg-details {
     z-index: 200000;
     max-width: calc(100vw - 32px);
     padding: 10px 14px;
+    border: 1px solid transparent; /* forced colours take the background away and show this */
     border-radius: 4px;
     background: #1d2327;
     color: #fff;
@@ -125,6 +126,7 @@ label.honeill-mdg-match .honeill-mdg-details {
     width: 1px;
     height: 1px;
     padding: 0;
+    border: 0;
     clip-path: inset(50%);
 }
 

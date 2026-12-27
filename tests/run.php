@@ -45,6 +45,21 @@ $step = honeill_mdg_catch_up_step(5);
 check('a step takes over from one that never finished, and finishes', $step, array('total' => 2, 'left' => 0, 'worked' => true, 'failed' => false));
 check('the lock is gone and the library is known', array(get_option('honeill_mdg_lock'), honeill_mdg_knows_library()), array(false, true));
 
+// --- The table and the files can go afterwards
+$wpdb->query('DROP TABLE ' . Honeill_MDG_Fingerprints::table());
+$known = honeill_mdg_knows_library();
+honeill_mdg_daily();
+check('a table that went on its own is made again by the daily step, and filled', array($known, honeill_mdg_left(), honeill_mdg_knows_library()), array(true, 0, true));
+$moved = get_attached_file($logo);
+rename($moved, $moved . '.elsewhere');
+$wpdb->query('DELETE FROM ' . Honeill_MDG_Fingerprints::table());
+honeill_mdg_catch_up_step(5);
+check('an image whose file isn\'t on this server is counted as one that can\'t be recognised', array(honeill_mdg_left(), honeill_mdg_unreadable(), honeill_mdg_telemetry_metrics(array())['images_fingerprinted']), array(0, 1, 1));
+rename($moved . '.elsewhere', $moved);
+honeill_mdg_activate();
+honeill_mdg_catch_up_step(5);
+check('and looked at again when the plugin is switched on', array(honeill_mdg_left(), honeill_mdg_unreadable()), array(0, 0));
+
 // --- Matches
 $sha = hash_file('sha256', $fixtures . '/photo.png');
 $size = filesize($fixtures . '/photo.png');
@@ -75,6 +90,12 @@ check('counts: ones saved before a kind was noted are kept', array(honeill_mdg_t
 $metrics = honeill_mdg_telemetry_metrics(array());
 check('feature counts: the names the telemetry site knows', array_keys($metrics), array('matches_exact', 'matches_similar', 'chose_existing', 'chose_upload', 'chose_skip', 'similar_uploaded', 'bytes_kept_out', 'strictness', 'images_fingerprinted', 'library_done', 'with_manager'));
 check('feature counts: only numbers, a yes or no, and the strictness from its fixed list', array($metrics['chose_existing'], $metrics['strictness'], $metrics['images_fingerprinted'] > 0, $metrics['library_done'], $metrics['with_manager']), array(3, '6', true, true, false));
+$named = array('matches_exact' => 'exact copies', 'matches_similar' => 'looked the same', 'chose_existing' => 'each answer', 'chose_upload' => 'each answer', 'chose_skip' => 'each answer', 'similar_uploaded' => 'the look-alikes were uploaded anyway', 'bytes_kept_out' => 'how much was kept out', 'strictness' => 'how alike pictures must be', 'images_fingerprinted' => 'how many images have a fingerprint', 'library_done' => 'whether that has finished', 'with_manager' => 'whether Honeill Media Duplicate Manager is active');
+foreach (array('honeill-media-duplicate-guard.php' => 'the question', 'readme.txt' => 'the readme') as $file => $where) {
+    $text = (string) file_get_contents($root_dir . '/' . $file);
+    $missing = array_filter(array_keys($metrics), static function ($count) use ($named, $text) { return strpos($text, $named[$count] ?? "\0") === false; });
+    check("feature counts: each one sent is named in {$where}", array_values($missing), array());
+}
 
 // --- Public API: README's list. Never renamed or removed in a minor release.
 add_filter('honeill_mdg_matches', static function ($ids) use ($photo) { return array_diff($ids, array($photo)); });
@@ -86,14 +107,25 @@ foreach (array_merge(glob($root_dir . '/*.php'), glob($root_dir . '/includes/*.p
     $code .= basename($file) === 'uninstall.php' ? '' : file_get_contents($file);
 }
 preg_match_all("/(?:add|update)_option\('honeill_mdg_([a-z_]+)'/", $code, $options);
-$uninstall = (string) file_get_contents($root_dir . '/uninstall.php');
+$uninstall = file_get_contents($root_dir . '/uninstall.php') . file_get_contents($root_dir . '/includes/uninstall.php');
 $forgotten = array_filter(array_unique($options[1]), static function ($name) use ($uninstall) { return strpos($uninstall, "'" . $name . "'") === false; });
 check('uninstall removes every option', array_values($forgotten), array());
 check('versions agree', array(preg_match('/^ \* Version: (.+)$/m', (string) file_get_contents($root_dir . '/honeill-media-duplicate-guard.php'), $header), preg_match('/^Stable tag: (.+)$/m', (string) file_get_contents($root_dir . '/readme.txt'), $stable), $header[1] ?? '', preg_match("/HONEILL_MDG_VERSION = '" . preg_quote($stable[1] ?? 'x', '/') . "'/", $code)), array(1, 1, $stable[1] ?? 'x', 1));
 
-foreach (array('fingerprints-contract.php', 'telemetry.php') as $other) {
+foreach (array('fingerprints-contract.php', 'telemetry.php', 'logger.php', 'uninstall.php') as $other) {
     passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/' . $other), $code_out);
     $failures += $code_out ? 1 : 0;
 }
+passthru(escapeshellarg(PHP_BINARY) . ' -d disable_functions=is_uploaded_file ' . escapeshellarg(__DIR__ . '/look-alikes.php'), $code_out);
+$failures += $code_out ? 1 : 0;
+
+// The check in the browser is JavaScript, so its checks need Node (CI has it); 127 is the shell saying Node isn't installed
+passthru('node ' . escapeshellarg(__DIR__ . '/guard.test.js'), $code_out);
+if ($code_out === 127) {
+    echo "skip the upload script's checks: Node isn't installed\n";
+} else {
+    $failures += $code_out ? 1 : 0;
+}
+
 echo $failures ? "\n{$failures} check(s) failed.\n" : "\nAll checks passed.\n";
 exit($failures ? 1 : 0);

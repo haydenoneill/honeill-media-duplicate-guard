@@ -26,6 +26,8 @@ Media libraries fill up with copies because WordPress never says an image is alr
 ## Won't (for now)
 
 - Checking uploads with no screen to ask on (REST clients, apps, imports, WP-CLI). They go through and are fingerprinted.
+- An image dropped onto the featured image button in WordPress 7.2: WordPress uploads it with a function that no plugin can reach. Clicking the button opens the media window, which is checked.
 - Videos, documents and audio.
 - Recognising a HEIC photo before upload in a browser that can't open HEIC (all but Safari).
+- Recognising an image whose file isn't on this server, because another plugin keeps it only on another service. The Settings tab and Site Health say how many there are.
 - Cleaning up copies already in the library: that is Media Duplicate Manager's job.

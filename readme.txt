@@ -23,7 +23,7 @@ Honeill Media Duplicate Guard checks every image **before** it is uploaded. If y
 It finds two kinds of duplicate:
 
 * **Exact copies:** the same file, whatever it is called now.
-* **Look-alikes:** the same picture at another size, saved again, or in another format. You always see both pictures before you decide.
+* **Look-alikes:** the same picture at another size, saved again, or in another format. You see both pictures before you decide.
 
 It works wherever you add images: the Media Library, Add New Media File, the block editor (choose, drag or paste), and the "Add media" window that most page builders and field plugins use.
 
@@ -33,7 +33,7 @@ When you activate it, the plugin gets to know the images you already have. After
 
 **An example**
 
-An office of five shares one website. Everyone keeps their own copy of the company logo, so the library has eleven of them. With the Guard on, the twelfth person to upload it is shown the one that is there, clicks "Use the existing image", and the page is done.
+An office of five shares one website. Everyone keeps their own copy of the company logo, so the library has eleven of them. With the Guard on, the next person to upload it is shown the one that is there, clicks "Use the existing image", and the page is done.
 
 **Already full of duplicates?** [Honeill Media Duplicate Manager](https://wordpress.org/plugins/honeill-media-duplicate-manager/) finds and merges the copies you have. Each plugin works without the other, and together they share their results.
 
@@ -50,15 +50,15 @@ Every setting is explained on the plugin's **Help** tab, along with fixes for th
 
 == For developers ==
 
-The `honeill_mdg_matches` filter changes which images are offered, and `wp honeill-mdg fingerprint` works through the library from the command line. The [README on GitHub](https://github.com/haydenoneill/honeill-media-duplicate-guard) has the details.
+The `honeill_mdg_matches` filter changes which images are offered, and `wp honeill-mdg fingerprint` works through the library from the command line. The [developer documentation on GitHub](https://github.com/haydenoneill/honeill-media-duplicate-guard) has the details.
 
 == External services ==
 
-* **Service:** Honeill plugin usage statistics (`https://plugin-telemetry.haydenoneill.co.uk/api/v1/report` and `/api/v1/forget`), run by the plugin's author.
+* **Service:** Honeill plugin usage statistics (`https://plugin-telemetry.haydenoneill.co.uk/api/v1/report` and `/api/v1/forget`), run by the plugin's author, Hayden O'Neill.
 * **Only if you opt in.** Honeill Media Duplicate Guard sends nothing until an administrator clicks "Allow" on the one-time notice (or turns it on in the plugin settings). It is off by default and can be turned off at any time.
-* **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased, and keeps asking for up to a day if the request fails; anything not erased that way is deleted automatically after 12 months without a report.
-* **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server type (for example Apache or nginx, without its version), the active theme's name and the PHP memory limit. Your site address can identify you or your business, so it is treated as personal data; no content, passwords or anything about your visitors is sent.
-* **Feature counts, only with a separate yes (asked as its own question after you allow usage statistics):** how often each answer was chosen when an image was already there, how many of those images were exact copies and how many looked the same, how much was kept out of the media library, how alike pictures must be to count as a match, how many images have a fingerprint and whether that has finished, and whether Honeill Media Duplicate Manager is active too. Never which images, their names, or who chose what. If a count is ever added, sites that already share feature counts are asked again with the new one named, and send it only if they agree.
+* **When it connects:** shortly after you opt in, again about an hour later, then once a week, and when you change what you share. When you opt out, it asks for what it sent about your site to be erased, and keeps asking for up to a day if the request fails; when you delete the plugin, it asks once. Anything not erased that way is deleted automatically after 12 months without a report.
+* **What is sent:** the plugin name and version, a random ID created for your site, WordPress/PHP/database versions, site language, whether it is a multisite, whether it is a test site (a staging or local copy), the number of published posts and media items, the web server type (for example Apache or nginx, without its version) and the PHP memory limit. Your site's address is not sent, and neither is any content, password or information about your users or visitors. Like every request, it comes from your server's IP address, which is not stored with the report; the company that hosts the service may keep it in its request logs.
+* **Feature counts, only with a separate yes (asked as its own question after you allow usage statistics):** how often each answer was chosen when an image was already there, how many of those images were exact copies and how many looked the same, how many of the look-alikes were uploaded anyway, how much was kept out of the media library, how alike pictures must be to count as a match, how many images have a fingerprint and whether that has finished, and whether Honeill Media Duplicate Manager is active too. Never which images, their names, or who chose what. If a count is ever added, sites that already share feature counts are asked again with the new one named, and send it only if they agree.
 * **Privacy policy:** https://plugin-telemetry.haydenoneill.co.uk/privacy?utm_source=honeill-media-duplicate-guard&utm_medium=wordpress-org&utm_campaign=usage-statistics
 * **Terms of use:** https://plugin-telemetry.haydenoneill.co.uk/terms?utm_source=honeill-media-duplicate-guard&utm_medium=wordpress-org&utm_campaign=usage-statistics
 
@@ -93,6 +93,10 @@ No, only images.
 
 If the page builder opens WordPress's own media window, yes. Images added another way, such as by an app or an import, go through without a question, because there is nobody to ask.
 
+= Does it work when my images are kept on another service, such as Amazon S3? =
+
+Only while your own server has the files too. If another plugin moves an image away and deletes it from your server, a copy of that image goes in without a question. The Settings tab says how many images that is.
+
 = Do I need Honeill Media Duplicate Manager as well? =
 
 No. The Guard stops new duplicates; the Manager cleans up old ones. Use either, or both.
@@ -100,6 +104,10 @@ No. The Guard stops new duplicates; the Manager cleans up old ones. Use either, 
 = Does it work on a multisite network? =
 
 Yes. Each site has its own media library, so each is checked by itself.
+
+= Where do I find help? =
+
+On the Help tab under Media → Honeill Media Duplicate Guard: getting started, every setting explained, and fixes for common problems. If you're still stuck, ask on the plugin's support forum on WordPress.org.
 
 == Screenshots ==
 
