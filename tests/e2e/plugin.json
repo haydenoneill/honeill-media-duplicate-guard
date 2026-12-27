@@ -1,0 +1,25 @@
+{
+  "slug": "honeill-media-duplicate-guard",
+  "prefix": "honeill_mdg",
+  "requiresPhp": "7.4",
+  "port": 8883,
+  "companions": [],
+  "alsoStores": ["honeill_media_fingerprints"],
+  "screens": [
+    { "name": "Settings", "path": "/wp-admin/upload.php?page=honeill-media-duplicate-guard", "allow": ["administrator"] },
+    { "name": "Diagnostics", "path": "/wp-admin/upload.php?page=honeill-media-duplicate-guard&tab=diagnostics", "allow": ["administrator"] },
+    { "name": "Help", "path": "/wp-admin/upload.php?page=honeill-media-duplicate-guard&tab=help", "allow": ["administrator"] }
+  ],
+  "adminPost": [
+    { "action": "honeill_mdg_log", "allow": ["administrator"] },
+    { "action": "honeill_mdg_settings", "allow": ["administrator"] },
+    { "action": "honeill_mdg_telemetry", "allow": ["administrator"] }
+  ],
+  "ajax": [],
+  "rest": [
+    { "route": "/honeill-media-duplicate-guard/v1/catch-up", "methods": ["POST"], "allow": ["administrator"] },
+    { "route": "/honeill-media-duplicate-guard/v1/check", "methods": ["POST"], "body": {"size": 1}, "allow": ["editor", "administrator"] },
+    { "route": "/honeill-media-duplicate-guard/v1/chosen", "methods": ["POST"], "body": {"choice": "skip", "kind": "exact"}, "allow": ["editor", "administrator"] }
+  ],
+  "accessibilityExceptions": []
+}
