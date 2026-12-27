@@ -1,0 +1,7 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Function imagecreatefromavif not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: includes/fingerprints.php
