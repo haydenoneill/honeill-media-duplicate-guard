@@ -1,3 +1,11 @@
+/* Forms with data-confirm ask first: the same in every Honeill plugin that has no dialog of its own. */
+document.addEventListener( 'submit', function ( e ) {
+	var question = e.target.getAttribute && e.target.getAttribute( 'data-confirm' );
+	if ( question && ! window.confirm( question ) ) {
+		e.preventDefault();
+	}
+} );
+
 /** Moves the library check along while its progress is on screen, and keeps the bar up to date. */
 ( function ( wp ) {
 	'use strict';
@@ -18,7 +26,7 @@
 			const now = await wp.apiFetch( { path: '/honeill-media-duplicate-guard/v1/catch-up', method: 'POST' } );
 			failures = 0;
 			if ( now.failed ) {
-				said.textContent = __( 'It can\'t start: the Diagnostics tab says why.', 'honeill-media-duplicate-guard' );
+				said.textContent = __( 'It can\'t start: the database didn\'t let the plugin make its table. Ask your host whether the site\'s database user may create tables.', 'honeill-media-duplicate-guard' );
 				return;
 			}
 			bar.max = Math.max( 1, now.total );
@@ -27,7 +35,7 @@
 			count.textContent = sprintf( __( '%1$s of %2$s images', 'honeill-media-duplicate-guard' ), ( now.total - now.left ).toLocaleString( locale ), now.total.toLocaleString( locale ) );
 			if ( now.left < 1 ) {
 				bar.value = bar.max;
-				said.textContent = __( 'Finished. Every new upload is now checked against your whole media library.', 'honeill-media-duplicate-guard' );
+				said.textContent = __( 'Finished. Every new upload is now checked against your media library.', 'honeill-media-duplicate-guard' );
 				return;
 			}
 			setTimeout( step, now.worked ? 0 : 3000 );

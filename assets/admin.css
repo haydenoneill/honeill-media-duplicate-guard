@@ -1,11 +1,4 @@
-.honeill-mdg-page {
-    max-width: 960px;
-}
-
-.honeill-mdg-page h2 {
-    margin-top: 28px;
-}
-
+/* Honeill Media Duplicate Guard: Media → Honeill Media Duplicate Guard. */
 .honeill-mdg-page progress {
     width: min(320px, 100%);
     vertical-align: middle;
@@ -15,8 +8,54 @@
     max-width: 100%;
 }
 
+/* Spacing: the same rules in each Honeill plugin with screens of its own, apart from the prefix. A button has
+   room under what is above it, and a new section has room above its heading. */
+.honeill-mdg-page .form-table + .button,
+.honeill-mdg-page .form-table + input[type="submit"] {
+    margin-top: 16px;
+}
+
+.honeill-mdg-page p + .button,
+.honeill-mdg-page p + input[type="submit"] {
+    margin-top: 4px;
+}
+
+.honeill-mdg-page .description + .button,
+.honeill-mdg-page .description + input[type="submit"] {
+    margin-top: 8px;
+}
+
+.honeill-mdg-page form + h2,
+.honeill-mdg-page p + h2,
+.honeill-mdg-page table + h2,
+.honeill-mdg-page div + h2,
+.honeill-mdg-page .button + h2,
+.honeill-mdg-page input[type="submit"] + h2,
+.honeill-mdg-page form + h3,
+.honeill-mdg-page p + h3,
+.honeill-mdg-page table + h3,
+.honeill-mdg-page div + h3,
+.honeill-mdg-page .button + h3,
+.honeill-mdg-page input[type="submit"] + h3 {
+    margin-top: 32px;
+}
+
+/* Diagnostics tab, and any wide table: the same rules in every Honeill plugin apart from the prefix. */
 .honeill-mdg-scroll {
     overflow-x: auto;
+}
+
+.honeill-mdg-scroll:focus {
+    outline: 2px solid #2271b1;
+    outline-offset: 2px;
+}
+
+.honeill-mdg-log-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 16px;
 }
 
 .honeill-mdg-log-context {

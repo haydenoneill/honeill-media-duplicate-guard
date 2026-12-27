@@ -12,7 +12,9 @@ if (!defined('ABSPATH')) {
  */
 final class Honeill_MDG_CLI
 {
-    /** Fingerprint every image that has none yet. */
+    /**
+     * Fingerprint every image that has none yet.
+     */
     public function fingerprint(): void
     {
         do {
@@ -25,7 +27,8 @@ final class Honeill_MDG_CLI
                 sleep(5); // another step is running
             }
         } while ($progress['left'] > 0);
-        WP_CLI::success('Every image has a fingerprint.');
+        $unreadable = honeill_mdg_unreadable();
+        WP_CLI::success($unreadable ? sprintf('Every image has been looked at. The files of %d can\'t be read on this server.', $unreadable) : 'Every image has a fingerprint.');
     }
 
     /**
@@ -36,17 +39,18 @@ final class Honeill_MDG_CLI
      * [<action>]
      * : "clear" empties the diagnostics.
      *
-     * @param array<int,string> $args
+     * [--limit=<limit>]
+     * : How many entries. Default 50.
+     *
+     * [--format=<format>]
+     * : table, json or csv. Default table.
+     *
+     * @param array<int,string>    $args
+     * @param array<string,string> $assoc
      */
-    public function diagnostics($args): void
+    public function diagnostics($args, $assoc): void
     {
-        if (($args[0] ?? '') === 'clear') {
-            Honeill_MDG_Logger::clear();
-            WP_CLI::success('Diagnostics cleared.');
-            return;
-        }
-        $log = Honeill_MDG_Logger::export(50);
-        WP_CLI::log($log === '' ? 'Nothing has been logged.' : $log);
+        Honeill_MDG_Logger::cli($args, $assoc);
     }
 }
 
