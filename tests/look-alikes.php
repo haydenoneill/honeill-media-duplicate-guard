@@ -37,8 +37,8 @@ check('look-alikes: and the small copy is deleted', $left_behind(), array());
 function wp_get_original_image_path($id) { return get_attached_file($id); }
 function wp_get_attachment_image_url($id, $size) { return ''; }
 function get_the_date($format, $id) { return ''; }
-$ask = static function (string $file) {
-    $request = new WP_REST_Request(array('size' => filesize($file), 'sha256' => hash_file('sha256', $file)));
+$ask = static function (string $file, int $post = 0) {
+    $request = new WP_REST_Request(array('size' => filesize($file), 'sha256' => hash_file('sha256', $file), 'post' => $post));
     $request->files = array('image' => array('tmp_name' => $file, 'error' => 0));
     $answer = honeill_mdg_check($request);
     return array($answer['kind'], array_column($answer['matches'], 'id'));
@@ -61,6 +61,13 @@ check('check: the picture at another size looks the same', $ask($small), array('
 update_option('honeill_mdg_settings', array('ids' => array($id)));
 check('check: not when Settings leave the image out', array($ask($small), $ask($photo)), array(array('none', array()), array('none', array())));
 delete_option('honeill_mdg_settings');
+$wpdb->insert('wp_posts', array('post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Seite'));
+$page = (int) $wpdb->insert_id;
+$languages = array('page' => 'de', 'attachment' => 'en');
+add_filter('wpml_element_language_code', static function ($none, $about) use (&$languages) { return $languages[$about['element_type']]; });
+check('check: nor an image in another language than the page being edited, whether it is a copy or looks the same', array($ask($photo, $page), $ask($small, $page), $ask($small)[0]), array(array('none', array()), array('none', array()), 'similar'));
+$languages['page'] = 'en';
+check('check: in the same language it is', $ask($small, $page), array('similar', array($id)));
 $part = array('x' => 0, 'y' => 0, 'width' => 80, 'height' => 60);
 $draw($photo, $file, $part); // a plugin that replaces files, without a word to WordPress
 check('check: an image that is another picture now isn\'t offered', $ask($small), array('none', array()));

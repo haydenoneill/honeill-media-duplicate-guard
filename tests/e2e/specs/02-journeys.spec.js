@@ -128,6 +128,14 @@ test.beforeEach( async ( { page } ) => {
 	await signIn( page, 'administrator' );
 } );
 
+test( 'with no images yet, the screen says so', async ( { page } ) => {
+	test.skip( library( '' ).some( Boolean ), 'The tests have run on this site before.' );
+	await page.goto( '/wp-admin/plugins.php' );
+	await expect( page.getByText( 'is getting to know your media library' ) ).toHaveCount( 0 );
+	await page.goto( settings );
+	await expect( page.getByText( 'Your media library has no images yet.' ) ).toBeVisible();
+} );
+
 for ( const [ route, address ] of Object.entries( routes ) ) {
 	for ( const [ name, screen ] of Object.entries( screens ) ) {
 		test.describe( `${ name }, ${ route }`, () => {
@@ -300,12 +308,125 @@ for ( const [ route, address ] of Object.entries( routes ) ) {
 			const uploads = countUploads( page );
 			await ( await addBlock( page, 'core/image' ) ).getByRole( 'button', { name: 'Media Library' } ).click();
 			await page.getByRole( 'tab', { name: 'Upload files' } ).click();
+			await page.evaluate( () => window.wp.apiFetch.use( ( options, next ) => {
+				window.checkedFor = options.body?.get?.( 'post' ) || window.checkedFor;
+				return next( options );
+			} ) );
 			await pick( page, { button: '.media-modal .uploader-inline .browser' }, image( title + '-again', title ) );
 			await answer( page, 'Use the existing image' );
+			expect( await page.evaluate( () => window.checkedFor === String( window.wp.data.select( 'core/editor' ).getCurrentPostId() ) ), 'the check names the post: its language can count' ).toBe( true );
 			await expect( page.locator( `.media-modal .attachment.selected[data-id="${ id }"]` ) ).toHaveCount( 1 );
 			await page.locator( '.media-modal .media-button-select' ).click();
 			await expect.poll( () => imageBlocks( page ) ).toEqual( [ id, id ] );
 			expect( library( title ) ).toEqual( [ title ] );
+			expect( uploads.sent ).toBe( 0 );
+		} );
+
+		// Since WordPress 7.2 the featured image button is a field of its own, which uploads what is dropped on it by another way than blocks.
+		const FEATURED = '.media-edit__picker-button .components-drop-zone, .editor-post-featured-image .components-drop-zone';
+		const dropOn = async function ( page, place, { name, mimeType, buffer } ) {
+			const dataTransfer = await page.evaluateHandle( ( [ base64, ...file ] ) => {
+				const dropped = new DataTransfer();
+				dropped.items.add( new File( [ Uint8Array.from( atob( base64 ), ( byte ) => byte.charCodeAt( 0 ) ) ], file[ 0 ], { type: file[ 1 ] } ) );
+				return dropped;
+			}, [ buffer.toString( 'base64' ), name, mimeType ] );
+			await page.locator( place ).dispatchEvent( 'drop', { dataTransfer } );
+		};
+		const featuredIn = ( page ) => () => page.evaluate( () => window.wp.data.select( 'core/editor' ).getEditedPostAttribute( 'featured_media' ) );
+		/** Before 7.2 the button is in a panel that starts closed. */
+		const showFeatured = async function ( page ) {
+			await page.evaluate( () => window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock() );
+			const panel = page.locator( '.components-panel__body-toggle[aria-expanded="false"]', { hasText: 'Featured image' } );
+			await expect( page.locator( FEATURED ).or( panel ).first() ).toBeAttached();
+			if ( await panel.count() ) {
+				await panel.click();
+			}
+		};
+		/** Holds every check until the function this returns is called. */
+		const holdChecks = async function ( page ) {
+			let letGo;
+			const held = new Promise( ( resolve ) => {
+				letGo = resolve;
+			} );
+			await page.route( checks, async ( request ) => {
+				await held;
+				await request.continue();
+			} );
+			return letGo;
+		};
+
+		test( 'an image dropped on the featured image button is asked about, and "Don\'t upload it" leaves the old one there', async ( { page } ) => {
+			const title = fresh( 'featured' );
+			const uploads = countUploads( page );
+			const drop = ( file ) => dropOn( page, FEATURED, file );
+			const featured = featuredIn( page );
+
+			await showFeatured( page );
+			await drop( image( title ) );
+			await expect.poll( featured ).toBeGreaterThan( 0 );
+			const first = await featured();
+			await drop( image( title + '-other' ) );
+			await expect.poll( featured ).not.toBe( first );
+			const second = await featured();
+			expect( second ).toBeGreaterThan( 0 );
+
+			await drop( image( title + '-skipped', title ) );
+			await expect( question( page ) ).toContainText( title + '.png' );
+			await answer( page, 'Don\'t upload it' );
+			await expect( question( page ) ).toHaveCount( 0 );
+			expect( await featured() ).toBe( second );
+
+			await drop( image( title + '-used', title ) );
+			await answer( page, 'Use the existing image' );
+			await expect.poll( featured ).toBe( first );
+			expect( uploads.sent ).toBe( 2 );
+
+			await drop( image( title + '-copy', title ) );
+			await answer( page, 'Upload a copy anyway' );
+			await expect.poll( featured ).toBeGreaterThan( second );
+			await expect( question( page ) ).toHaveCount( 0 );
+			expect( library( title ) ).toEqual( [ title, title + '-copy', title + '-other' ] );
+			expect( uploads.sent ).toBe( 3 );
+		} );
+
+		test( 'one dropped there becomes the featured image also when a click into the text takes the button away before its check is done', async ( { page } ) => {
+			const title = fresh( 'left' );
+			const uploads = countUploads( page );
+			const featured = featuredIn( page );
+			const saving = () => page.evaluate( () => window.wp.data.select( 'core/editor' ).isPostSavingLocked() );
+			const dropAndLeave = async function ( file ) {
+				const letGo = await holdChecks( page );
+				await showFeatured( page );
+				await dropOn( page, FEATURED, file );
+				await expect.poll( saving, 'the post can\'t be published without it' ).toBe( true );
+				await addBlock( page, 'core/paragraph' );
+				await expect( page.locator( FEATURED ) ).toHaveCount( 0 );
+				letGo();
+			};
+
+			await dropAndLeave( image( title ) );
+			await expect.poll( featured ).toBeGreaterThan( 0 );
+			const first = await featured();
+			await dropAndLeave( image( title + '-other' ) );
+			await expect.poll( featured ).toBeGreaterThan( first );
+			await dropAndLeave( image( title + '-used', title ) );
+			await answer( page, 'Use the existing image' );
+			await expect.poll( featured ).toBe( first );
+			await expect.poll( saving ).toBe( false );
+			expect( library( title ) ).toEqual( [ title, title + '-other' ] );
+			expect( uploads.sent ).toBe( 2 );
+		} );
+
+		test( 'one dropped on another field of that kind that is no longer there isn\'t lost without a word', async ( { page } ) => {
+			const title = fresh( 'gone' );
+			const uploads = countUploads( page );
+			await page.evaluate( () => document.body.insertAdjacentHTML( 'beforeend', '<fieldset id="gone" data-field-id="cover"><div class="media-edit__picker-button"><div></div></div></fieldset>' ) );
+			const letGo = await holdChecks( page );
+			await dropOn( page, '#gone .media-edit__picker-button div', image( title ) );
+			await page.evaluate( () => document.getElementById( 'gone' ).remove() );
+			letGo();
+			await expect( page.locator( '.components-snackbar', { hasText: `${ title }.png was not uploaded` } ) ).toBeVisible();
+			expect( library( title ) ).toEqual( [] );
 			expect( uploads.sent ).toBe( 0 );
 		} );
 	} );
@@ -379,6 +500,8 @@ for ( const [ name, screen ] of Object.entries( screens ) ) {
 			const uploader = window.uploader || window.wp.media.frame.uploader.uploader.uploader;
 			window.plupload.addFileFilter( 'one_by_one', ( wait, file, done ) => setTimeout( done, wait, true ) );
 			uploader.settings.filters.one_by_one = 100;
+			// A plugin may empty the queue when an upload is complete. The new files aren't part of that one.
+			uploader.bind( 'UploadComplete', ( up ) => up.splice() );
 			window.inQueue = () => uploader.files.length;
 		} );
 		const uploads = countUploads( page );
@@ -552,5 +675,5 @@ test( 'with everything recorded, the log says what the plugin did and can be cop
 	await page.goto( settings + '&tab=diagnostics' );
 	await expect( page.getByLabel( 'What to record' ) ).toHaveValue( '4' );
 	await expect( page.locator( 'table.widefat tbody tr' ).first() ).toContainText( 'Every image in the media library has a fingerprint.' );
-	await expect( page.locator( '#honeill-mdg-log-export' ) ).toHaveValue( /^Honeill Media Duplicate Guard \d+\.\d+\.\d+, WordPress .+, PHP .+\n.+Every image in the media library has a fingerprint\./ );
+	await expect( page.locator( '#honeill-mdg-log-export' ) ).toHaveValue( /^HONeill Media Duplicate Guard \d+\.\d+\.\d+, WordPress .+, PHP .+\n.+Every image in the media library has a fingerprint\./ );
 } );

@@ -3,7 +3,7 @@
  * One-time upgrades, run on the first request after the plugin's files change version.
  *
  * Every stored name has had the honeill_mdg_ prefix since the first release, so there are no earlier names to
- * move. If one is ever renamed, bring in the shared move from another Honeill plugin's includes/upgrade.php.
+ * move. If one is ever renamed, bring in the shared move from another HONeill plugin's includes/upgrade.php.
  */
 
 if (!defined('ABSPATH')) {

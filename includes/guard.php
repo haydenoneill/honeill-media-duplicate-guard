@@ -41,6 +41,8 @@ function honeill_mdg_routes() {
         'args' => array(
             'size' => array('type' => 'integer', 'minimum' => 1, 'required' => true),
             'sha256' => array('type' => 'string', 'pattern' => '^([a-f0-9]{64})?$', 'default' => ''),
+            'post' => array('type' => 'integer', 'minimum' => 0, 'default' => 0, 'description' => 'The post being edited, if there is one.'),
+            'image' => array('type' => 'string', 'format' => 'binary', 'description' => 'A PNG or JPEG copy a few hundred pixels wide, sent as a file.'),
         ),
     ));
     register_rest_route($namespace, '/chosen', array(
@@ -76,14 +78,14 @@ function honeill_mdg_check(WP_REST_Request $request) {
     $files = $request->get_file_params();
     $found = isset($files['image']) ? honeill_mdg_look_alikes((array) $files['image']) : array();
 
-    $ids = honeill_mdg_offerable(Honeill_MDG_Fingerprints::find_exact((int) $request['size'], (string) $request['sha256']));
+    $ids = honeill_mdg_offerable(Honeill_MDG_Fingerprints::find_exact((int) $request['size'], (string) $request['sha256']), (int) $request['post']);
     if ($ids) {
         $answer['kind'] = 'exact';
         $answer['matches'][] = honeill_mdg_describe($ids[0]); // the oldest: the others are the same file
         return $answer;
     }
 
-    foreach (array_slice(honeill_mdg_offerable(array_keys($found)), 0, 5) as $id) {
+    foreach (array_slice(honeill_mdg_offerable(array_keys($found), (int) $request['post']), 0, 5) as $id) {
         $answer['kind'] = 'similar';
         $answer['matches'][] = honeill_mdg_describe($id);
     }
@@ -91,10 +93,13 @@ function honeill_mdg_check(WP_REST_Request $request) {
     return $answer;
 }
 
-/** @return int[] The IDs that may be offered: not left out in Settings, or by the filter. */
-function honeill_mdg_offerable(array $ids) {
-    $ids = array_filter($ids, static function ($id) {
-        return !honeill_mdg_is_excluded($id);
+/** @return int[] The IDs that may be offered: not left out in Settings or by the filter, and in the language of the post. */
+function honeill_mdg_offerable(array $ids, $post = 0) {
+    $language = $ids && $post ? Honeill_MDG_Fingerprints::language($post, (string) get_post_type($post)) : '';
+    // WPML knows no language for an image where it doesn't translate media. One that Polylang knows none for is in no gallery.
+    $fitting = function_exists('pll_get_post_language') ? array($language) : array($language, '');
+    $ids = array_filter($ids, static function ($id) use ($language, $fitting) {
+        return !honeill_mdg_is_excluded($id) && ($language === '' || in_array(Honeill_MDG_Fingerprints::language($id), $fitting, true));
     });
 
     /**

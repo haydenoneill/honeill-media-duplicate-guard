@@ -2,7 +2,7 @@
 /**
  * WordPress, as far as the plugin's database and file work uses it, for the checks that need a real database
  * and real files: the uploads folder is a temporary one and WordPress's tables are stood in for by SQLite, so
- * the plugin's own SQL runs as written. Cut down from Honeill Media Duplicate Manager's.
+ * the plugin's own SQL runs as written. Cut down from HONeill Media Duplicate Manager's.
  */
 
 if (!class_exists('SQLite3')) {
@@ -36,6 +36,7 @@ final class Test_WPDB
     public $usermeta = 'wp_usermeta';
     public $options = 'wp_options';
     public $insert_id = 0;
+    public $last_error = '';
     public $fail_inserts_into = '';
     /** @var string[]|null Every query get_results() runs, while this is an array. */
     public $queries = null;
@@ -177,7 +178,7 @@ function get_post_type($id) { $post = get_post($id); return $post ? $post->post_
 function metadata_exists($type, $id, $key) { global $wpdb; return (bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM wp_postmeta WHERE post_id = %d AND meta_key = %s', $id, $key)); }
 function wp_get_attachment_metadata($id) { $meta = get_post_meta($id, '_wp_attachment_metadata', true); return is_array($meta) ? $meta : array(); }
 function add_filter($hook, $callback) { $GLOBALS['stub']['filters'][$hook][] = $callback; }
-function apply_filters($hook, $value) { foreach ($GLOBALS['stub']['filters'][$hook] ?? array() as $callback) { $value = $callback($value); } return $value; }
+function apply_filters($hook, $value, ...$more) { foreach ($GLOBALS['stub']['filters'][$hook] ?? array() as $callback) { $value = $callback($value, ...$more); } return $value; }
 function register_rest_route($namespace, $route) { $GLOBALS['stub']['routes'][] = $namespace . $route; }
 function wp_next_scheduled($hook) { return in_array($hook, $GLOBALS['stub']['scheduled'], true); }
 function wp_schedule_event($time, $schedule, $hook) { $GLOBALS['stub']['scheduled'][] = $hook; }

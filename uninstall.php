@@ -1,7 +1,7 @@
 <?php
 /**
  * Runs when the plugin is deleted: removes its settings, counts, log and scheduled tasks, and the image
- * fingerprints unless Honeill Media Duplicate Manager is there and still uses them, on every site of a
+ * fingerprints unless HONeill Media Duplicate Manager is there and still uses them, on every site of a
  * multisite network. No image is touched.
  */
 

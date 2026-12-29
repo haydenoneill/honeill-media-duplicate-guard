@@ -29,6 +29,10 @@ check('settings: strictness stays within the shared limit', honeill_mdg_settings
 delete_option('honeill_mdg_settings');
 
 // --- Getting to know the library
+Honeill_MDG_Fingerprints::install();
+check('a library with no images is known from the start', honeill_mdg_knows_library(), true);
+$wpdb->query('DROP TABLE ' . Honeill_MDG_Fingerprints::table());
+delete_option(Honeill_MDG_Fingerprints::OPTION);
 $photo = $add('photo.png');
 $logo = $add('logo.png');
 $binned = $add('wide.png', '2024/05', 'trash');
@@ -77,6 +81,27 @@ check('offered: not one in a folder left out, though a folder with a longer name
 update_option('honeill_mdg_settings', array('types' => array('png')));
 check('offered: not one of a type left out', honeill_mdg_offerable(array($photo, $press)), array());
 delete_option('honeill_mdg_settings');
+
+// --- A site in several languages: a gallery shows only the images in the language of its page
+$wpdb->insert('wp_posts', array('post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Seite'));
+$page = (int) $wpdb->insert_id;
+$languages = array('page' => array($page => 'de'), 'attachment' => array($photo => 'en', $logo => 'de'));
+$all = array($photo, $logo, $press);
+check('languages: with no plugin for them everything is offered', honeill_mdg_offerable($all, $page), $all);
+add_filter('wpml_element_language_code', static function ($none, $about) use (&$languages) { return $languages[$about['element_type']][$about['element_id']] ?? null; });
+check('languages: WPML: an image in the language of the page, or with none', honeill_mdg_offerable($all, $page), array($logo, $press));
+check('languages: WPML: everything where no post is being edited', honeill_mdg_offerable($all), $all);
+$translated = false;
+if (true) { // so that these two are there only from here on
+    function pll_is_translated_post_type($type) { return $GLOBALS['translated']; }
+    function pll_get_post_language($id) { return $GLOBALS['languages']['page'][$id] ?? $GLOBALS['languages']['attachment'][$id] ?? false; }
+}
+check('languages: Polylang: everything while it leaves media alone', honeill_mdg_offerable($all, $page), $all);
+$translated = true;
+check('languages: Polylang: only an image in the language of the page once it translates them', honeill_mdg_offerable($all, $page), array($logo));
+check('languages: Polylang: everything where no post is being edited', honeill_mdg_offerable($all), $all);
+$translated = false;
+
 check('only a real upload is ever opened', honeill_mdg_look_alikes(array('tmp_name' => $fixtures . '/photo.png', 'error' => 0)), array());
 
 // --- Counts
@@ -90,7 +115,7 @@ check('counts: ones saved before a kind was noted are kept', array(honeill_mdg_t
 $metrics = honeill_mdg_telemetry_metrics(array());
 check('feature counts: the names the telemetry site knows', array_keys($metrics), array('matches_exact', 'matches_similar', 'chose_existing', 'chose_upload', 'chose_skip', 'similar_uploaded', 'bytes_kept_out', 'strictness', 'images_fingerprinted', 'library_done', 'with_manager'));
 check('feature counts: only numbers, a yes or no, and the strictness from its fixed list', array($metrics['chose_existing'], $metrics['strictness'], $metrics['images_fingerprinted'] > 0, $metrics['library_done'], $metrics['with_manager']), array(3, '6', true, true, false));
-$named = array('matches_exact' => 'exact copies', 'matches_similar' => 'looked the same', 'chose_existing' => 'each answer', 'chose_upload' => 'each answer', 'chose_skip' => 'each answer', 'similar_uploaded' => 'the look-alikes were uploaded anyway', 'bytes_kept_out' => 'how much was kept out', 'strictness' => 'how alike pictures must be', 'images_fingerprinted' => 'how many images have a fingerprint', 'library_done' => 'whether that has finished', 'with_manager' => 'whether Honeill Media Duplicate Manager is active');
+$named = array('matches_exact' => 'exact copies', 'matches_similar' => 'looked the same', 'chose_existing' => 'each answer', 'chose_upload' => 'each answer', 'chose_skip' => 'each answer', 'similar_uploaded' => 'the look-alikes were uploaded anyway', 'bytes_kept_out' => 'how much was kept out', 'strictness' => 'how alike pictures must be', 'images_fingerprinted' => 'how many images have a fingerprint', 'library_done' => 'whether that has finished', 'with_manager' => 'whether HONeill Media Duplicate Manager is active');
 foreach (array('honeill-media-duplicate-guard.php' => 'the question', 'readme.txt' => 'the readme') as $file => $where) {
     $text = (string) file_get_contents($root_dir . '/' . $file);
     $missing = array_filter(array_keys($metrics), static function ($count) use ($named, $text) { return strpos($text, $named[$count] ?? "\0") === false; });

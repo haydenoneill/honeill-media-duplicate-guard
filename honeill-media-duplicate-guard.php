@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Honeill Media Duplicate Guard
+ * Plugin Name: HONeill Media Duplicate Guard
  * Description: Stops duplicate images getting into your media library. Checks every image before it is uploaded and, if you already have it (or one that looks the same), lets you use that one instead.
  * Version: 1.0.0
  * Author: Hayden O'Neill
@@ -10,7 +10,7 @@
  * Requires at least: 6.5
  * Requires PHP: 7.4
  *
- * Honeill Media Duplicate Guard is free software: you can redistribute it and/or modify
+ * HONeill Media Duplicate Guard is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by the Free
  * Software Foundation, either version 2 of the License, or (at your option) any
  * later version. It is distributed in the hope that it will be useful, but WITHOUT
@@ -32,7 +32,7 @@ require_once __DIR__ . '/includes/logger.php';
 Honeill_MDG_Logger::boot();
 require_once __DIR__ . '/includes/telemetry.php';
 Honeill_MDG_Telemetry::boot(__FILE__, HONEILL_MDG_VERSION, array('media_page_honeill-media-duplicate-guard'), static function () {
-    return __('how often each answer was chosen when an image was already there, how many of those images were exact copies and how many looked the same, how many of the look-alikes were uploaded anyway, how much was kept out of the media library, how alike pictures must be to count as a match, how many images have a fingerprint and whether that has finished, and whether Honeill Media Duplicate Manager is active too (never which images, or who chose what)', 'honeill-media-duplicate-guard');
+    return __('how often each answer was chosen when an image was already there, how many of those images were exact copies and how many looked the same, how many of the look-alikes were uploaded anyway, how much was kept out of the media library, how alike pictures must be to count as a match, how many images have a fingerprint and whether that has finished, and whether HONeill Media Duplicate Manager is active too (never which images, or who chose what)', 'honeill-media-duplicate-guard');
 });
 require_once __DIR__ . '/includes/fingerprints.php';
 require_once __DIR__ . '/includes/settings.php';
