@@ -1,4 +1,4 @@
-# Honeill Media Duplicate Guard
+# HONeill Media Duplicate Guard
 
 Stops duplicate images getting into a WordPress media library: every image is checked before it is uploaded, and if the library already has it, or one that looks the same, the person uploading can use that one instead.
 
@@ -9,14 +9,14 @@ Stops duplicate images getting into a WordPress media library: every image is ch
 
 **Install it from WordPress.org:** <https://wordpress.org/plugins/honeill-media-duplicate-guard/>
 
-This file is for developers. Site owners: the description and FAQs are in [`readme.txt`](readme.txt), and the plugin has a **Help** tab under **Media → Honeill Media Duplicate Guard**. How the plugin is put together is in [`docs/architecture.md`](docs/architecture.md).
+This file is for developers. Site owners: the description and FAQs are in [`readme.txt`](readme.txt), and the plugin has a **Help** tab under **Media → HONeill Media Duplicate Guard**. How the plugin is put together is in [`docs/architecture.md`](docs/architecture.md).
 
 ## What it does
 
 - **Checks before uploading**, in the browser, on the Media Library, Add New Media File, the media pop-up and the block editor. A check that fails or takes too long lets the upload through.
 - **Exact copies** are found by size and SHA-256, including the full-size original WordPress keeps beside a scaled-down image. **Look-alikes** (resized, re-saved, converted) are found with a perceptual visual hash.
 - **Asks**: use the existing image, upload it anyway, or don't upload it, with one answer for a whole batch if wanted.
-- **Works alone, or with [Honeill Media Duplicate Manager](https://github.com/haydenoneill/honeill-media-duplicate-manager)**, which cleans up copies already there. They share one table of fingerprints.
+- **Works alone, or with [HONeill Media Duplicate Manager](https://github.com/haydenoneill/honeill-media-duplicate-manager)**, which cleans up copies already there. They share one table of fingerprints.
 
 Uploads with nobody to ask (REST clients, apps, imports, WP-CLI) go through, and are fingerprinted.
 
@@ -30,6 +30,10 @@ add_filter( 'honeill_mdg_matches', function ( $ids ) {
     } );
 } );
 ```
+
+The question shows the name and a thumbnail of the matching image, whoever uploaded it. On a site where people may only see their own media, use the same filter to keep other people's out.
+
+Where Polylang or WPML translates the media library, only images in the language of the post being edited are offered.
 
 ## Public API
 
@@ -47,7 +51,7 @@ The REST routes under `honeill-media-duplicate-guard/v1` serve the plugin's own 
 
 ## Naming and layout
 
-Every Honeill plugin follows the same standard. The prefix is `honeill_mdg_` (`Honeill_MDG_` / `HONEILL_MDG_` for classes and constants, `honeill-mdg-` for CSS, HTML ids and handles, `honeillMdg` in JavaScript). The table `{prefix}honeill_media_fingerprints` and its option have the shared `honeill_media_` name because Media Duplicate Manager uses them too. A short main file, one area per file in `includes/`, CSS and JS in `assets/`: the file-by-file map is in [`docs/architecture.md`](docs/architecture.md).
+Every HONeill plugin follows the same standard. The prefix is `honeill_mdg_` (`Honeill_MDG_` / `HONEILL_MDG_` for classes and constants, `honeill-mdg-` for CSS, HTML ids and handles, `honeillMdg` in JavaScript). The table `{prefix}honeill_media_fingerprints` and its option have the shared `honeill_media_` name because Media Duplicate Manager uses them too. A short main file, one area per file in `includes/`, CSS and JS in `assets/`: the file-by-file map is in [`docs/architecture.md`](docs/architecture.md).
 
 ## Diagnostics
 
@@ -81,3 +85,5 @@ Please report a vulnerability privately: see [SECURITY.md](SECURITY.md).
 ## Licence
 
 GPLv2 or later. See [LICENSE](LICENSE).
+
+You're free to change it and pass it on. If you publish a changed copy, please give it a name of its own, and take out the usage statistics (`includes/telemetry.php`) or point them at a service and a privacy policy of your own: as they are, they come to me.

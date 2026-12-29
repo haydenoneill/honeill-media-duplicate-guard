@@ -23,7 +23,7 @@ function honeill_mdg_setup() {
     if (get_transient(Honeill_MDG_Fingerprints::OPTION . '_failed')) {
         return; // the table was refused less than an hour ago
     }
-    // Also when the table has gone: Honeill Media Duplicate Manager may have been deleted with it.
+    // Also when the table has gone: HONeill Media Duplicate Manager may have been deleted with it.
     if (get_option('honeill_mdg_caught_up') === false || !Honeill_MDG_Fingerprints::ready()) {
         honeill_mdg_start_catch_up();
     }
@@ -63,13 +63,9 @@ function honeill_mdg_file_changed($file, $id) {
     return $file;
 }
 
-/** A partial restore or a clean-up tool can take the table and leave the option that says it is there. */
+/** A table that has gone is made again, and filled. */
 function honeill_mdg_check_table() {
-    global $wpdb;
-
-    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- whether the table is there now
-    if (Honeill_MDG_Fingerprints::ready() && !$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like(Honeill_MDG_Fingerprints::table())))) {
-        delete_option(Honeill_MDG_Fingerprints::OPTION);
+    if (Honeill_MDG_Fingerprints::lost()) {
         honeill_mdg_start_catch_up();
     }
 }
@@ -161,5 +157,5 @@ function honeill_mdg_unreadable() {
 
 /** Whether "no match" can be trusted yet, or some of the library has still to be looked at. */
 function honeill_mdg_knows_library() {
-    return Honeill_MDG_Fingerprints::ready() && (int) get_option('honeill_mdg_caught_up', 0) > 0;
+    return Honeill_MDG_Fingerprints::ready() && ((int) get_option('honeill_mdg_caught_up', 0) > 0 || !honeill_mdg_count_images());
 }

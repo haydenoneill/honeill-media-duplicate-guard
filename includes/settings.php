@@ -1,7 +1,7 @@
 <?php
 /**
  * The settings: how alike two pictures must be, and what is never offered as a match. The same choices, limits
- * and clean-up rules as Honeill Media Duplicate Manager's.
+ * and clean-up rules as HONeill Media Duplicate Manager's.
  */
 
 if (!defined('ABSPATH')) {

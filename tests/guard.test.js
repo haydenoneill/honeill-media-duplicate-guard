@@ -6,6 +6,7 @@
 const { readFileSync } = require( 'node:fs' );
 const code = readFileSync( require( 'node:path' ).join( __dirname, '..', 'assets', 'guard.js' ), 'utf8' );
 
+const STOPPED = 1;
 const QUEUED = 1;
 const UPLOADING = 2;
 const FAILED = 4;
@@ -46,21 +47,23 @@ function element( page ) {
  * so its 15 seconds are over in 0.15.
  */
 function load( { site = () => Promise.resolve( { kind: 'none', matches: [] } ), answer, ticked, quick, media, open, attachment, supported, early } = {} ) {
-	const page = { answer, ticked, asked: 0, errors: 0, rows: [], told: [], locks: new Set() };
+	const page = { answer, ticked, asked: 0, errors: 0, rows: [], told: [], locks: new Set(), notices: [], post: 5 };
 	const lock = ( kind ) => ( name ) => page.locks.add( kind + name );
 	const unlock = ( kind ) => ( name ) => page.locks.delete( kind + name );
 	let settings = { mediaUpload: media };
 	const wp = {
-		apiFetch: ( request ) => site( request.path.split( '/' ).pop().split( '?' )[ 0 ], request ),
+		apiFetch: Object.assign( ( request ) => site( request.path.split( '/' ).pop().split( '?' )[ 0 ], request ), { use: ( run ) => ( page.requested = run ) } ),
 		i18n: { __: ( words ) => words, _n: ( one, many, n ) => ( n === 1 ? one : many ), sprintf: ( words ) => words },
 		Uploader: function () {},
 		media: { attachment: () => ( { fetch: attachment } ), view: { MediaFrame: {} } },
 		uploadMedia: { detectClientSideMediaSupport: () => ( { supported } ) },
 		data: {
-			select: () => ( { getSettings: () => settings } ),
-			dispatch: () => ( { updateSettings: ( changed ) => ( settings = changed ), lockPostSaving: lock( 'save' ), unlockPostSaving: unlock( 'save' ), lockPostAutosaving: lock( 'autosave' ), unlockPostAutosaving: unlock( 'autosave' ) } ),
+			select: () => ( { getSettings: () => settings, getCurrentPostId: () => page.post } ),
+			dispatch: () => ( { editPost: ( { featured_media: id } ) => ( page.featured = id ), createErrorNotice: ( words ) => page.notices.push( words ), updateSettings: ( changed ) => ( settings = changed ), lockPostSaving: lock( 'save' ), unlockPostSaving: unlock( 'save' ), lockPostAutosaving: lock( 'autosave' ), unlockPostAutosaving: unlock( 'autosave' ) } ),
 			subscribe() {},
 		},
+		// WordPress says what became of one file, and stops at more than one for a field that takes one.
+		mediaUtils: { uploadMedia: ( { filesList, multiple, onFileChange, onError } ) => ( filesList.length > 1 && ! multiple ? onError( { message: 'one' } ) : onFileChange( [ { url: 'blob:' } ] ) || onFileChange( [ { id: 'new ' + filesList[ 0 ].name } ] ) ) },
 	};
 	wp.Uploader.prototype.init = function () {};
 	wp.Uploader.queue = { add() {}, all: () => true, reset() {} };
@@ -70,11 +73,18 @@ function load( { site = () => Promise.resolve( { kind: 'none', matches: [] } ), 
 		crypto: globalThis.crypto,
 		createImageBitmap: open || ( () => Promise.reject( new Error( 'This browser can\'t open it.' ) ) ),
 		console: { error: () => page.errors++ },
+		DataTransfer: function () {
+			this.files = [];
+			this.items = { add: ( file ) => this.files.push( file ) };
+		},
+		DragEvent: function ( name, about ) {
+			Object.assign( this, about );
+		},
 	};
-	const document = { readyState: early ? 'loading' : 'complete', addEventListener: ( name, run ) => ( page.ready = run ), documentElement: {}, body: element( page ), createElement: () => element( page ) };
+	const document = { readyState: early ? 'loading' : 'complete', addEventListener: ( name, run ) => ( page[ name === 'drop' ? 'drop' : 'ready' ] = run ), documentElement: {}, body: element( page ), createElement: () => element( page ) };
 	const clock = ( run, wait ) => setTimeout( run, quick ? wait / 100 : wait );
 	const mediaNew = {};
-	new Function( 'window', 'document', 'plupload', 'setTimeout', 'wpUploaderInit', 'fileQueued', 'uploadSuccess', code )( window, document, { QUEUED, FAILED }, clock, mediaNew, ( row ) => page.rows.push( row.name ), () => {} );
+	new Function( 'window', 'document', 'plupload', 'setTimeout', 'wpUploaderInit', 'fileQueued', 'uploadSuccess', code )( window, document, { STOPPED, QUEUED, FAILED }, clock, mediaNew, ( row ) => page.rows.push( row.name ), () => {} );
 	page.review = window.honeillMdg.review;
 	page.mediaUpload = settings.mediaUpload;
 	page.wpUploader = wp.Uploader;
@@ -92,7 +102,8 @@ function load( { site = () => Promise.resolve( { kind: 'none', matches: [] } ), 
 
 /**
  * As much of plupload as the script meets. `sent` is every upload it started; one it is made to stop has reached the
- * site all the same. `busy` makes an earlier upload end between a file joining the queue and FilesAdded.
+ * site all the same. `busy` makes an earlier upload end between a file joining the queue and FilesAdded: with nothing
+ * more to send, plupload then calls the queue complete.
  */
 function plupload( { busy, fails } = {} ) {
 	let heard = [];
@@ -102,9 +113,13 @@ function plupload( { busy, fails } = {} ) {
 		if ( file ) {
 			file.status = UPLOADING;
 			up.sent.push( file.getNative().name );
+		} else if ( queue.every( ( one ) => one.status !== UPLOADING ) ) {
+			up.trigger( 'UploadComplete', queue );
 		}
 	};
 	const up = {
+		state: STOPPED,
+		files: queue,
 		sent: [],
 		seen: 0,
 		paths: [],
@@ -186,6 +201,36 @@ function mediaUpload() {
 	return original;
 }
 
+/**
+ * Drops files on WordPress 7.2's media field and returns what the field sent to the site and what it got for the others.
+ * It sends every file before the drop is over, each in a request of its own. One that is `gone` has left the screen
+ * by the time the files are checked.
+ */
+async function onField( page, files, { gone, id = 'featured_media' } = {} ) {
+	const sent = [];
+	const got = [];
+	let held = 0;
+	const drop = ( dataTransfer ) => ( { dataTransfer, target: field, preventDefault: () => held++, stopImmediatePropagation() {} } );
+	const field = {
+		isConnected: ! gone,
+		dataset: { fieldId: id },
+		closest: () => field,
+		dispatchEvent( { dataTransfer } ) {
+			page.drop( drop( dataTransfer ) ); // the browser tells the script about this one too
+			dataTransfer.files.forEach( function ( file ) {
+				const body = new FormData();
+				body.append( 'file', file, file.name );
+				Promise.resolve( page.requested( { body }, ( options ) => sent.push( options.body.get( 'file' ).name ) && 'new' ) ).then( ( answer ) => got.push( answer.id || answer ) );
+			} );
+			return false; // as when a handler has taken it
+		},
+	};
+	page.drop( drop( { files } ) );
+	await soon( page.review( [] ) );
+	await new Promise( ( resolve ) => setTimeout( resolve, 300 ) );
+	return [ sent, got, held ];
+}
+
 // The browser logs a promise nobody was waiting for; Node would stop the run. A run that never gets to its last line has failed.
 process.on( 'unhandledRejection', () => {} );
 process.exitCode = 1;
@@ -249,6 +294,11 @@ process.exitCode = 1;
 	check( 'uploader: every file of an upload is sent once, and WordPress sees it once', [ await uploaded( load(), once, three ), once.seen ], [ names, 3 ] );
 	check( 'uploader: also when a handler fails as they are taken out of the queue', await uploaded( load(), plupload( { fails: true } ), [ image( 'a.png' ), text( 'b.txt' ), image( 'c.png' ) ] ), names );
 	check( 'uploader: a busy uploader doesn\'t start on a file before it has been checked', await uploaded( load(), plupload( { busy: true } ), [ image( 'a.png' ), text( 'b.txt' ), image( 'c.png' ) ] ), names );
+
+	const emptied = plupload( { busy: true } );
+	let complete = 0;
+	emptied.bind( 'UploadComplete', ( up ) => ++complete && [ ...up.files ].forEach( up.removeFile ) );
+	check( 'another plugin: one that empties the queue once it is complete doesn\'t empty new files out with it', [ await uploaded( load( { answer: 'skip', site: found } ), emptied, [ image( 'a.png' ), text( 'b.txt' ) ] ), complete > 0 ], [ [ 'b.txt' ], true ] );
 
 	const holiday = [ Object.assign( image( 'a.png' ), { droppedFrom: '/Holiday/beach/a.png' } ), image( 'b.png' ) ];
 	const folder = plupload();
@@ -327,6 +377,35 @@ process.exitCode = 1;
 	check( 'editor: also when it fails on the existing image', await dropped( load( { media: original, answer: 'use', site: ( path, request ) => ( path === '7' ? Promise.resolve( { id: 7 } ) : first( path, request ) ) } ), original, files(), { onFileChange() {
 		throw new Error( 'The block failed.' );
 	} } ), [ 'b.png' ] );
+
+	first.done = false;
+	check( 'media field: the existing image is the answer for its file, and the others are sent once', await onField( load( { answer: 'use', site: ( path, request ) => ( path === '7' ? Promise.resolve( { id: 7 } ) : first( path, request ) ) } ), [ ...files(), text( 'c.txt' ) ] ), [ [ 'b.png', 'c.txt' ], [ 'new', 'new', 7 ], 1 ] );
+	first.done = false;
+	check( 'media field: when it never arrives the file is sent after all', await onField( load( { quick: true, answer: 'use', site: ( path, request ) => ( path === '7' ? never() : first( path, request ) ) } ), files() ), [ [ 'b.png', 'a.png' ], [ 'new', 'new' ], 1 ] );
+	check( 'media field: so is one the site never answers about, without a question', await onField( load( { quick: true, site: never } ), files() ), [ [ 'a.png', 'b.png' ], [ 'new', 'new' ], 1 ] );
+	check( 'media field: with nothing left to send the drop isn\'t made again', await onField( load( { answer: 'skip', site: found } ), files() ), [ [], [], 1 ] );
+	check( 'media field: a drop without an image is left alone', await onField( load( { site: found } ), [ text( 'c.txt' ) ] ), [ [], [], 0 ] );
+	const featured = async function ( options, dropped, about ) {
+		first.done = false;
+		const page = load( options );
+		const [ sent ] = await onField( page, dropped, { gone: true, ...about } );
+		return [ sent.length, page.featured, page.notices.length ];
+	};
+	const library = ( path, request ) => ( path === '7' ? Promise.resolve( { id: 7 } ) : first( path, request ) );
+	check( 'media field: when it has left the screen by then, the image becomes the featured image all the same', [ await featured( { site: found, answer: 'upload' }, [ image( 'a.png' ) ] ), await featured( { site: library, answer: 'use' }, [ image( 'a.png' ) ] ) ], [ [ 0, 'new a.png', 0 ], [ 0, 7, 0 ] ] );
+	check( 'media field: also when the existing image has gone', await featured( { site: ( path, request ) => ( path === '7' ? Promise.reject( new Error( 'Gone.' ) ) : first( path, request ) ), answer: 'use' }, [ image( 'a.png' ) ] ), [ 0, 'new a.png', 0 ] );
+	check( 'media field: two files for the one place are refused as WordPress refuses them', await featured( { site: library, answer: 'upload' }, files() ), [ 0, undefined, 1 ] );
+	check( 'media field: for another field that has gone, or another post, it is said that nothing was uploaded', [ await featured( { site: library, answer: 'use' }, [ image( 'a.png' ) ], { id: 'cover' } ), await featured( { site: ( path, request ) => library( path, request ), answer: 'use' }, [ image( 'a.png' ) ], { id: '' } ) ], [ [ 0, undefined, 1 ], [ 0, undefined, 1 ] ] );
+	const moved = load( { site: library, answer: 'use' } );
+	first.done = false;
+	const onItsWay = onField( moved, [ image( 'a.png' ) ], { gone: true } );
+	moved.post = 6;
+	await onItsWay;
+	check( 'media field: nor does it go to a post that was opened since', [ moved.featured, moved.notices.length ], [ undefined, 1 ] );
+	const uploading = load( { site: found } );
+	const unasked = new FormData();
+	unasked.append( 'file', image( 'a.png' ) );
+	check( 'media field: requests from anywhere else go on as they are', [ uploading.requested( { body: unasked }, () => 'sent' ), uploading.requested( { path: '/wp/v2/types' }, () => 'sent' ), uploading.asked ], [ 'sent', 'sent', 0 ] );
 
 	// What a block is told when it gets three images at once, the first of them from the library, on each of WordPress's routes.
 	for ( const [ where, mark, supported, reports, expected ] of [

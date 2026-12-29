@@ -3,10 +3,11 @@
 /**
  * Asks about an image before it is uploaded, when the media library already has it.
  *
- * WordPress has two ways in: plupload (the Media Library, the media pop-up, Add New Media File) and the block
- * editor's mediaUpload setting. Since WordPress 7.2 a script of its own takes files from plupload at priority
- * 100 and uploads them another way, so this one binds at 1000: it takes every new image out of the queue,
- * checks it, and puts back the ones to upload, which then go wherever they would have gone.
+ * WordPress has three ways in: plupload (the Media Library, the media pop-up, Add New Media File), the block
+ * editor's mediaUpload setting and, since 7.2, what is dropped on its media field. Since WordPress 7.2 a script of
+ * its own takes files from plupload at priority 100 and uploads them another way, so this one binds at 1000: it
+ * takes every new image out of the queue, checks it, and puts back the ones to upload, which then go wherever they
+ * would have gone.
  *
  * If a check fails or takes too long, the upload goes ahead.
  */
@@ -87,6 +88,9 @@
 		return Promise.race( [ work( stop.signal ), late ] ).finally( () => clearTimeout( timer ) );
 	}
 
+	/** The post this page edits, or 0. Where media have a language, the site offers only images in the one of that post. */
+	const editedPost = () => parseInt( ( ( ( ( wp.media || {} ).view || {} ).settings || {} ).post || {} ).id, 10 ) || 0;
+
 	/** What the site knows about an image. Never fails: what can't be found out in time is "none", which lets the upload through. */
 	async function check( file ) {
 		const result = { kind: 'none', matches: [], sha: '', copy: null };
@@ -101,6 +105,7 @@
 			const body = new FormData();
 			body.append( 'size', file.size );
 			body.append( 'sha256', result.sha );
+			body.append( 'post', editedPost() );
 			if ( result.copy ) {
 				body.append( 'image', result.copy.blob, result.copy.name );
 			}
@@ -392,14 +397,27 @@
 			} );
 			return goOn; // other plugins hear of an image once, when it is added back: one that lists uploads would list it twice
 		}, null, 1000 );
+		// plupload takes such a file for a finished one, so it could call the queue complete with new files in it, and a
+		// plugin that then empties the queue would lose them. That is said after FilesAdded, which always follows.
 		const trigger = up.trigger;
+		let complete = false;
 		up.trigger = function ( name, queued ) {
+			if ( name === 'UploadComplete' ) {
+				complete = up.files.some( ( file ) => file.status === NOT_READY );
+				if ( complete ) {
+					return true;
+				}
+			}
 			if ( name === 'FilesAdded' ) {
 				queued.filter( ( file ) => file.status === NOT_READY ).forEach( ( file ) => {
 					file.status = plupload.QUEUED;
 				} );
 			}
-			return trigger.apply( this, arguments );
+			const goOn = trigger.apply( this, arguments );
+			if ( name === 'FilesAdded' && complete && up.state === plupload.STOPPED ) {
+				up.trigger( 'UploadComplete', up.files );
+			}
+			return goOn;
 		};
 		up.bind( 'FilesAdded', function ( uploader, queued ) {
 			// Another plugin may have taken a file out already: asking plupload for that one's contents is an error.
@@ -500,11 +518,15 @@
 
 	// --- Block editor ---
 
-	/** An attachment from the REST API in the shape an upload hands to a block. */
-	async function mediaForBlock( id ) {
+	/** An attachment as WordPress answers an upload. An author can use someone else's but not edit it, and only an editor is given the raw text. */
+	function libraryImage( id ) {
 		const path = '/wp/v2/media/' + id;
-		// An author can use someone else's image but not edit it, and only an editor is given the raw text.
-		const item = await wp.apiFetch( { path: path + '?context=edit' } ).catch( () => wp.apiFetch( { path } ) );
+		return wp.apiFetch( { path: path + '?context=edit' } ).catch( () => wp.apiFetch( { path } ) );
+	}
+
+	/** The same in the shape an upload hands to a block. */
+	async function mediaForBlock( id ) {
+		const item = await libraryImage( id );
 		const text = ( field ) => ( field && field.raw ) || '';
 		return Object.assign( {}, item, { alt: item.alt_text, caption: text( item.caption ), title: text( item.title ), url: item.source_url } );
 	}
@@ -598,6 +620,98 @@
 		wp.data.subscribe( guard );
 		guard();
 	}
+
+	// --- What is dropped on WordPress 7.2's media field (the featured image) ---
+
+	/** The same drop again, with these files. */
+	function dropOf( files ) {
+		const dataTransfer = new window.DataTransfer();
+		files.forEach( ( file ) => dataTransfer.items.add( file ) );
+		return new window.DragEvent( 'drop', { bubbles: true, cancelable: true, dataTransfer } );
+	}
+
+	/**
+	 * The featured image, for when its field has left the screen by the time the files are checked: a click into the text is
+	 * enough. WordPress's own upload would have gone on all the same.
+	 */
+	function setFeaturedImage( kept, complain ) {
+		const set = ( [ media ] ) => {
+			if ( media && media.id ) {
+				wp.data.dispatch( 'core/editor' ).editPost( { featured_media: media.id } );
+			}
+		};
+		const upload = () => wp.mediaUtils.uploadMedia( {
+			allowedTypes: [ 'image' ],
+			filesList: kept.map( ( { file } ) => file ),
+			multiple: false,
+			onFileChange: set,
+			onError: ( { message } ) => complain( message ),
+		} );
+		if ( kept.length > 1 || kept[ 0 ].action !== 'use' ) {
+			upload();
+			return;
+		}
+		inTime( () => libraryImage( kept[ 0 ].id ) ).then( ( media ) => set( [ media ] ), upload );
+	}
+
+	/**
+	 * The field uploads it with a function of its own that no setting leads to. So the drop is held back while its files
+	 * are checked, and then made again with the ones that go on. The field sends those before `dispatchEvent` returns, and
+	 * until then the request for a file that an existing image is to be used for is answered with that image.
+	 */
+	function guardMediaField() {
+		let using = null;
+		wp.apiFetch.use( function ( options, next ) {
+			const sent = using && options.body instanceof FormData && options.body.get( 'file' );
+			const index = sent ? using.findIndex( ( { file } ) => file.name === sent.name && file.size === sent.size ) : -1;
+			if ( index < 0 ) {
+				return next( options );
+			}
+			const [ { id } ] = using.splice( index, 1 );
+			return inTime( () => libraryImage( id ) ).catch( () => next( options ) );
+		} );
+
+		const editedNow = () => ( ( wp.data.select( 'core/editor' ) || {} ).getCurrentPostId || ( () => 0 ) )();
+
+		document.addEventListener( 'drop', function ( event ) {
+			const target = event.target;
+			const files = Array.from( ( event.dataTransfer || {} ).files || [] );
+			if ( using || ! target.closest || ! target.closest( '.media-edit__picker-button' ) || ! files.some( needsCheck ) ) {
+				return;
+			}
+			// Before the drop is stopped: in a browser that can't make one with files in it, this one goes on as ever.
+			if ( ( ( dropOf( files ).dataTransfer || {} ).files || [] ).length !== files.length ) {
+				return;
+			}
+			const field = target.closest( '[data-field-id]' );
+			const post = editedNow();
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			let letGo = () => {};
+			attempt( () => ( letGo = holdSaving() ) );
+			review( files ).then( function ( decisions ) {
+				const kept = files.map( ( file, index ) => Object.assign( { file }, decisions[ index ] ) ).filter( ( { action } ) => action !== 'skip' );
+				if ( ! kept.length ) {
+					return;
+				}
+				let taken = false;
+				using = kept.filter( ( { action } ) => action === 'use' );
+				attempt( () => ( taken = target.isConnected && ! target.dispatchEvent( dropOf( kept.map( ( { file } ) => file ) ) ) ) );
+				using = null;
+				if ( taken ) {
+					return;
+				}
+				const complain = ( message ) => wp.data.dispatch( 'core/notices' ).createErrorNotice( message, { type: 'snackbar' } );
+				if ( post && post === editedNow() && field && field.dataset.fieldId === 'featured_media' ) {
+					setFeaturedImage( kept, complain );
+				} else {
+					/* translators: %s: file name. */
+					complain( sprintf( __( '%s was not uploaded, because the place it was dropped on is no longer on the screen. Drop it there again.', 'honeill-media-duplicate-guard' ), kept[ 0 ].file.name ) );
+				}
+			} ).finally( letGo );
+		}, true );
+	}
+	attempt( guardMediaField );
 
 	function allLoaded() {
 		guardUploaders();

@@ -3,7 +3,7 @@
  * The Help tab: getting started, each setting in plain English, troubleshooting, privacy, everything for
  * developers, and where to get help. The other screens stay for site owners; code samples live here.
  *
- * Shared across the Honeill plugins: everything above honeill_mdg_help_sections() is the same in each copy
+ * Shared across the HONeill plugins: everything above honeill_mdg_help_sections() is the same in each copy
  * apart from the prefix and text domain; honeill_mdg_help_sections() is this plugin's own content.
  */
 
@@ -56,13 +56,13 @@ function honeill_mdg_help_code($code) {
     return '<pre><code>' . esc_html($code) . '</code></pre>';
 }
 
-/** The usage statistics paragraph of "Privacy and your data": the same promise in every Honeill plugin. */
+/** The usage statistics paragraph of "Privacy and your data": the same promise in every HONeill plugin. */
 function honeill_mdg_help_statistics() {
     return '<p>' . esc_html__('Usage statistics are off unless an administrator turns them on. When they are on, the plugin sends its author, Hayden O\'Neill, a short technical report once a week: a random ID for the site, the plugin, WordPress, PHP and database versions, language, web server type, memory limit, whether it is a multisite network or a test site, and how many posts and media items it has. Your site\'s address, its content and anything about an individual visitor are not sent. Where the plugin can also send feature counts (a few figures about how it is used), that is a separate question, and they are only sent with their own yes. Turning statistics off, or deleting the plugin, asks for what was sent to be erased.', 'honeill-media-duplicate-guard')
         . ' <a href="' . esc_url(Honeill_MDG_Telemetry::PRIVACY_URL) . '" rel="noreferrer">' . esc_html__('What is sent and why', 'honeill-media-duplicate-guard') . '</a></p>';
 }
 
-/** The "Get help" section, the same in every Honeill plugin. */
+/** The "Get help" section, the same in every HONeill plugin. */
 function honeill_mdg_help_support($diagnostics_url) {
     return '<p>' . esc_html__('If something isn\'t working and Troubleshooting above doesn\'t cover it:', 'honeill-media-duplicate-guard') . '</p><ol>'
         . '<li>' . sprintf(
@@ -95,7 +95,7 @@ function honeill_mdg_help_sections() {
                 __('If an image is already there, a question appears with the two side by side. "Use the existing image" puts the one you already have where you were uploading to, "Upload a copy anyway" carries on, and "Don\'t upload it" stops that file.', 'honeill-media-duplicate-guard'),
                 __('Uploading several at once? Tick the box above the buttons to give the same answer for the rest of that upload.', 'honeill-media-duplicate-guard'),
             ))
-            . '<p>' . esc_html__('To clean up copies that are already in your library, use Honeill Media Duplicate Manager. The two plugins work on their own or together, and together they share their results, so nothing is worked out twice.', 'honeill-media-duplicate-guard') . '</p>',
+            . '<p>' . esc_html__('To clean up copies that are already in your library, use HONeill Media Duplicate Manager. The two plugins work on their own or together, and together they share their results, so nothing is worked out twice.', 'honeill-media-duplicate-guard') . '</p>',
     );
 
     $sections['settings'] = array(
@@ -113,8 +113,8 @@ function honeill_mdg_help_sections() {
     $sections['troubleshooting'] = array(
         'title' => __('Troubleshooting', 'honeill-media-duplicate-guard'),
         'html' => honeill_mdg_help_terms(array(
-            __('A duplicate was uploaded and nobody was asked', 'honeill-media-duplicate-guard') => __('Look at the Settings tab: if the plugin is still getting to know your library, images it hasn\'t reached yet can\'t be recognised. Otherwise, check that the image isn\'t in something Settings leaves out. If the upload was made by an app, an import or another plugin\'s own upload button, see the next entry.', 'honeill-media-duplicate-guard'),
-            __('Which uploads are checked?', 'honeill-media-duplicate-guard') => __('Every image added through WordPress\'s own upload screens: the Media Library, Add New Media File, the "Add media" window (which most page builders and field plugins use too) and the block editor. One exception: in WordPress 7.2 an image dropped straight onto the "Set featured image" button goes in without a question. Click the button instead, and it is checked. Uploads with no such screen, such as phone apps, imports, WP-CLI and other programs, always go through, because there is nobody to ask. Their images are recognised from then on.', 'honeill-media-duplicate-guard'),
+            __('A duplicate was uploaded and nobody was asked', 'honeill-media-duplicate-guard') => __('Look at the Settings tab: if the plugin is still getting to know your library, images it hasn\'t reached yet can\'t be recognised. Otherwise, check that the image isn\'t in something Settings leaves out. On a site that translates its media with Polylang or WPML, only images in the language of the post you are editing are offered, because a gallery can leave out one in another language. If the upload was made by an app, an import or another plugin\'s own upload button, see the next entry.', 'honeill-media-duplicate-guard'),
+            __('Which uploads are checked?', 'honeill-media-duplicate-guard') => __('Every image added through WordPress\'s own upload screens: the Media Library, Add New Media File, the "Add media" window (which most page builders and field plugins use too) and the block editor. Uploads with no such screen, such as phone apps, imports, WP-CLI and other programs, always go through, because there is nobody to ask. Their images are recognised from then on.', 'honeill-media-duplicate-guard'),
             __('It asks about pictures that aren\'t the same', 'honeill-media-duplicate-guard') => __('Lower "Visual match strictness" in Settings. Plain logos and icons can look alike to a computer, so check the two pictures before you choose.', 'honeill-media-duplicate-guard'),
             __('My site\'s address starts with http, not https', 'honeill-media-duplicate-guard') => __('Browsers only let a page read a file\'s exact fingerprint on https. On http the plugin still finds copies by how they look, so an exact copy is shown as one that looks the same.', 'honeill-media-duplicate-guard'),
             __('iPhone photos (HEIC)', 'honeill-media-duplicate-guard') => __('WordPress turns these into JPEG as they are uploaded, and most browsers can\'t open them beforehand. Outside Safari, the same HEIC photo uploaded twice may not be recognised.', 'honeill-media-duplicate-guard'),
@@ -129,7 +129,7 @@ function honeill_mdg_help_sections() {
         'html' => '<p>' . esc_html__('Everything happens between your browser and your own site. To check an image, your browser sends the file\'s size, a fingerprint of it and a copy a few hundred pixels wide to your site. The small copy is deleted as soon as it has been compared, and nothing is kept about an image you decide not to upload.', 'honeill-media-duplicate-guard') . '</p>'
             . '<p>' . esc_html__('The plugin stores a fingerprint and a file size for each image in the media library, your settings, a log of problems, and counts of the duplicates it found and the answers chosen (not by whom, or for which image).', 'honeill-media-duplicate-guard') . '</p>'
             . honeill_mdg_help_statistics()
-            . '<p>' . esc_html__('Deleting the plugin removes all of that. If Honeill Media Duplicate Manager is installed too, the image fingerprints stay, because it uses them.', 'honeill-media-duplicate-guard') . '</p>',
+            . '<p>' . esc_html__('Deleting the plugin removes all of that. If HONeill Media Duplicate Manager is installed too, the image fingerprints stay, because it uses them.', 'honeill-media-duplicate-guard') . '</p>',
     );
 
     $sections['developers'] = array(
@@ -139,7 +139,7 @@ function honeill_mdg_help_sections() {
             'honeill_mdg_log_days, honeill_mdg_log_max_rows (filters)' => __('How long log entries are kept (30 days) and how many (1,000).', 'honeill-media-duplicate-guard'),
             'wp honeill-mdg fingerprint' => __('Works through the images that have no fingerprint yet, start to finish.', 'honeill-media-duplicate-guard'),
             'wp honeill-mdg diagnostics [clear]' => __('Shows the log, or empties it.', 'honeill-media-duplicate-guard'),
-            'honeill_media_fingerprints (table)' => __('One row per image, shared with Honeill Media Duplicate Manager. Read it if you like, but don\'t write to it.', 'honeill-media-duplicate-guard'),
+            'honeill_media_fingerprints (table)' => __('One row per image, shared with HONeill Media Duplicate Manager. Read it if you like, but don\'t write to it.', 'honeill-media-duplicate-guard'),
         ), true)
             . honeill_mdg_help_code("// Never offer images from the press folder.\nadd_filter( 'honeill_mdg_matches', function ( \$ids ) {\n    return array_filter( \$ids, function ( \$id ) {\n        return ! has_term( 'press', 'media_folder', \$id );\n    } );\n} );"),
     );

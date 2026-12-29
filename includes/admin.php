@@ -1,6 +1,6 @@
 <?php
 /**
- * Media → Honeill Media Duplicate Guard: the Settings, Diagnostics and Help tabs, and the note on the Plugins
+ * Media → HONeill Media Duplicate Guard: the Settings, Diagnostics and Help tabs, and the note on the Plugins
  * screen while the plugin gets to know the library.
  */
 
@@ -17,7 +17,7 @@ add_action('admin_post_honeill_mdg_log', 'honeill_mdg_save_log');
 add_filter('plugin_action_links_' . plugin_basename(HONEILL_MDG_FILE), 'honeill_mdg_action_links');
 
 function honeill_mdg_menu() {
-    add_media_page(__('Honeill Media Duplicate Guard', 'honeill-media-duplicate-guard'), __('Honeill Media Duplicate Guard', 'honeill-media-duplicate-guard'), 'manage_options', 'honeill-media-duplicate-guard', 'honeill_mdg_page');
+    add_media_page(__('HONeill Media Duplicate Guard', 'honeill-media-duplicate-guard'), __('HONeill Media Duplicate Guard', 'honeill-media-duplicate-guard'), 'manage_options', 'honeill-media-duplicate-guard', 'honeill_mdg_page');
 }
 
 function honeill_mdg_admin_url($tab = 'settings') {
@@ -79,7 +79,7 @@ function honeill_mdg_plugins_notice() {
 function honeill_mdg_progress() {
     $total = honeill_mdg_count_images();
     $left = Honeill_MDG_Fingerprints::ready() ? honeill_mdg_left() : $total;
-    echo '<div data-honeill-mdg-progress><p><strong>' . esc_html__('Honeill Media Duplicate Guard is getting to know your media library.', 'honeill-media-duplicate-guard') . '</strong> ' . esc_html__('New uploads are already checked against the images it has reached. You can leave this page: it carries on in the background, only more slowly.', 'honeill-media-duplicate-guard') . '</p>';
+    echo '<div data-honeill-mdg-progress><p><strong>' . esc_html__('HONeill Media Duplicate Guard is getting to know your media library.', 'honeill-media-duplicate-guard') . '</strong> ' . esc_html__('New uploads are already checked against the images it has reached. You can leave this page: it carries on in the background, only more slowly.', 'honeill-media-duplicate-guard') . '</p>';
     echo '<p><progress max="' . esc_attr((string) max(1, $total)) . '" value="' . esc_attr((string) ($total - $left)) . '" aria-label="' . esc_attr__('Images done', 'honeill-media-duplicate-guard') . '"></progress> <span data-honeill-mdg-count>' . esc_html(sprintf(
         /* translators: 1: images done, 2: images in the library. */
         __('%1$s of %2$s images', 'honeill-media-duplicate-guard'),
@@ -97,8 +97,8 @@ function honeill_mdg_page() {
     $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- choosing a tab to view
     $tab = isset($tabs[$tab]) ? $tab : 'settings';
 
-    echo '<div class="wrap honeill-mdg-page"><h1>' . esc_html__('Honeill Media Duplicate Guard', 'honeill-media-duplicate-guard') . '</h1>';
-    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Honeill Media Duplicate Guard sections', 'honeill-media-duplicate-guard') . '">';
+    echo '<div class="wrap honeill-mdg-page"><h1>' . esc_html__('HONeill Media Duplicate Guard', 'honeill-media-duplicate-guard') . '</h1>';
+    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('HONeill Media Duplicate Guard sections', 'honeill-media-duplicate-guard') . '">';
     foreach ($tabs as $key => $label) {
         echo '<a href="' . esc_url(honeill_mdg_admin_url($key)) . '" class="nav-tab' . ($key === $tab ? ' nav-tab-active' : '') . '"' . ($key === $tab ? ' aria-current="page"' : '') . '>' . esc_html($label) . '</a>';
     }
@@ -132,7 +132,7 @@ function honeill_mdg_settings_tab() {
     } elseif (honeill_mdg_knows_library()) {
         $images = honeill_mdg_count_images();
         /* translators: %s: number of images. */
-        echo '<p>' . esc_html(sprintf(_n('New uploads are checked against the %s image in your media library.', 'New uploads are checked against all %s images in your media library.', $images, 'honeill-media-duplicate-guard'), number_format_i18n($images))) . '</p>';
+        echo '<p>' . esc_html(!$images ? __('Your media library has no images yet. Each one you upload is checked against the ones before it.', 'honeill-media-duplicate-guard') : sprintf(_n('New uploads are checked against the %s image in your media library.', 'New uploads are checked against all %s images in your media library.', $images, 'honeill-media-duplicate-guard'), number_format_i18n($images))) . '</p>';
     } else {
         honeill_mdg_progress();
     }
@@ -193,10 +193,10 @@ function honeill_mdg_privacy_text() {
     if (!function_exists('wp_add_privacy_policy_content')) {
         return;
     }
-    $content = '<p class="privacy-policy-tutorial">' . esc_html__('Honeill Media Duplicate Guard compares each image someone uploads with the ones already in the media library, on your own server. It collects nothing about visitors, and keeps no note of who uploaded an image or what they chose. If people outside your own team can upload images to this site, you can use the text below.', 'honeill-media-duplicate-guard') . '</p>'
+    $content = '<p class="privacy-policy-tutorial">' . esc_html__('HONeill Media Duplicate Guard compares each image someone uploads with the ones already in the media library, on your own server. It collects nothing about visitors, and keeps no note of who uploaded an image or what they chose. If people outside your own team can upload images to this site, you can use the text below.', 'honeill-media-duplicate-guard') . '</p>'
         . '<p><strong class="privacy-policy-tutorial">' . esc_html__('Suggested text:', 'honeill-media-duplicate-guard') . ' </strong>'
         . esc_html__('When you upload an image to this site, we first compare it with the images already here, using the file\'s size, a fingerprint of it and a small copy. The small copy is deleted straight after the comparison. A fingerprint is kept for each image in the media library until the image is deleted.', 'honeill-media-duplicate-guard') . '</p>';
-    wp_add_privacy_policy_content(__('Honeill Media Duplicate Guard', 'honeill-media-duplicate-guard'), wp_kses_post($content));
+    wp_add_privacy_policy_content(__('HONeill Media Duplicate Guard', 'honeill-media-duplicate-guard'), wp_kses_post($content));
 }
 
 function honeill_mdg_diagnostics_tab() {
