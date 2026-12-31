@@ -88,7 +88,7 @@ function honeill_mdg_help_sections() {
 
     $sections['start'] = array(
         'title' => __('Getting started', 'honeill-media-duplicate-guard'),
-        'html' => '<p>' . esc_html__('This plugin checks every image before it is uploaded. If your media library already has it, or one that looks the same, you are asked whether to use that one instead, so copies never build up.', 'honeill-media-duplicate-guard') . '</p>'
+        'html' => '<p>' . esc_html__('This plugin checks each image you upload before it goes in. If your media library already has it, or one that looks the same, you are asked whether to use that one instead, so copies don\'t build up.', 'honeill-media-duplicate-guard') . '</p>'
             . honeill_mdg_help_steps(array(
                 __('Activate the plugin. It starts getting to know the images you already have; the Settings tab shows how far it has got. A big library can take a while, and it carries on by itself.', 'honeill-media-duplicate-guard'),
                 __('Upload images as you always do: in the Media Library, in a page or post, or in any "Add media" window.', 'honeill-media-duplicate-guard'),

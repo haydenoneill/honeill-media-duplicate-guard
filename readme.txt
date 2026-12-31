@@ -8,13 +8,13 @@ Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Stops duplicate images getting into your media library: every image is checked before it is uploaded, so you can use the one you already have.
+Stops duplicate images getting into your media library: checks each image you upload, so you can use the one you already have instead.
 
 == Description ==
 
 WordPress never tells you that an image is already in your media library. People upload the same logo, the same team photo and the same product shot again and again, and the library fills up with copies.
 
-HONeill Media Duplicate Guard checks every image **before** it is uploaded. If you already have it, you see the two side by side and choose:
+HONeill Media Duplicate Guard checks each image you upload **before** it goes in. If you already have it, you see the two side by side and choose:
 
 * **Use the existing image.** The one you already have goes where you were uploading to: into the block, or selected in the media window.
 * **Upload a copy anyway.**
@@ -25,7 +25,9 @@ It finds two kinds of duplicate:
 * **Exact copies:** the same file, whatever it is called now.
 * **Look-alikes:** the same picture at another size, saved again, or in another format. You see both pictures before you decide.
 
-It works wherever you add images: the Media Library, Add New Media File, the block editor (choose, drag or paste), and the "Add media" window that most page builders and field plugins use.
+**Where it checks:** on WordPress's own upload screens. That is the Media Library, Add New Media File, the block editor (choose, drag or paste), and the "Add media" window that most page builders and field plugins use.
+
+**Where it doesn't:** images that arrive without one of those screens, such as from a phone app or an import, go in without a question, because there is nobody to ask. The plugin still gets to know them, so the next copy you upload is noticed.
 
 Uploading a whole folder? Tick one box to give the same answer for the rest of that upload.
 

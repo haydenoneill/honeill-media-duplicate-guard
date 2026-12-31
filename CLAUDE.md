@@ -1,6 +1,6 @@
 # HONeill Media Duplicate Guard
 
-Checks every image before it is uploaded and offers the one already in the media library instead. It stands between people and their uploads, so it must never lose, block or repeat one. Built to the same standard as the other HONeill plugins (workspace `docs/wordpress-plugin-standard.md`; naming, layout and help are §8 and ADR 0013).
+Checks each image uploaded through WordPress's own screens and offers the one already in the media library instead. It stands between people and their uploads, so it must never lose, block or repeat one. Built to the same standard as the other HONeill plugins (workspace `docs/wordpress-plugin-standard.md`; naming, layout and help are §8 and ADR 0013).
 
 - Read first: `README.md` (Public API), `readme.txt`, `docs/requirements.md`, `docs/architecture.md`.
 - Documents: `README.md`, `readme.txt`, the Help tab, `docs/architecture.md` and this file keep the layout every HONeill plugin uses. Update them in the same change as the code they describe.

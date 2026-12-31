@@ -121,7 +121,7 @@ function honeill_mdg_page() {
 }
 
 function honeill_mdg_settings_tab() {
-    echo '<p>' . esc_html__('Every image is checked before it is uploaded. If you already have it, or one that looks the same, you are asked whether to use that one instead.', 'honeill-media-duplicate-guard') . ' <a href="' . esc_url(honeill_mdg_help_url('start')) . '">' . esc_html__('How it works', 'honeill-media-duplicate-guard') . '</a></p>';
+    echo '<p>' . esc_html__('Each image you upload is checked before it goes in. If you already have it, or one that looks the same, you are asked whether to use that one instead.', 'honeill-media-duplicate-guard') . ' <a href="' . esc_url(honeill_mdg_help_url('start')) . '">' . esc_html__('How it works', 'honeill-media-duplicate-guard') . '</a></p>';
 
     echo '<h2>' . esc_html__('Your media library', 'honeill-media-duplicate-guard') . '</h2>';
     $unreadable = honeill_mdg_unreadable();

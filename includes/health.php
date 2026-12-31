@@ -21,7 +21,7 @@ function honeill_mdg_health() {
         'label' => __('New images are checked for duplicates', 'honeill-media-duplicate-guard'),
         'status' => 'good',
         'badge' => array('label' => __('HONeill Media Duplicate Guard', 'honeill-media-duplicate-guard'), 'color' => 'blue'),
-        'description' => '<p>' . esc_html__('HONeill Media Duplicate Guard knows every image in your media library and checks each upload against them.', 'honeill-media-duplicate-guard') . '</p>',
+        'description' => '<p>' . esc_html__('HONeill Media Duplicate Guard knows every image in your media library and checks each image you upload against them.', 'honeill-media-duplicate-guard') . '</p>',
         'actions' => '<p><a href="' . esc_url(honeill_mdg_admin_url()) . '">' . esc_html__('Open HONeill Media Duplicate Guard', 'honeill-media-duplicate-guard') . '</a></p>',
         'test' => 'honeill_mdg',
     );

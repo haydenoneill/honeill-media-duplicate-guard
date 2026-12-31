@@ -1,6 +1,6 @@
 # HONeill Media Duplicate Guard
 
-Stops duplicate images getting into a WordPress media library: every image is checked before it is uploaded, and if the library already has it, or one that looks the same, the person uploading can use that one instead.
+Stops duplicate images getting into a WordPress media library: each image uploaded through WordPress's own screens is checked first, and if the library already has it, or one that looks the same, the person uploading can use that one instead.
 
 [![WordPress.org](https://img.shields.io/wordpress/plugin/v/honeill-media-duplicate-guard?label=WordPress.org)](https://wordpress.org/plugins/honeill-media-duplicate-guard/)
 ![Requires WordPress 6.5+](https://img.shields.io/badge/WordPress-6.5%2B-21759b)
