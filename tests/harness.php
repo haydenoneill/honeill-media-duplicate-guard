@@ -55,6 +55,8 @@ final class Test_WPDB
     }
 
     public function get_charset_collate() { return ''; }
+    public function hide_errors() { return true; }
+    public function show_errors($show = true) {}
     public function esc_like($text) { return addcslashes($text, '_%\\'); }
 
     private function quote($value): string
@@ -90,8 +92,8 @@ final class Test_WPDB
         }
         if (preg_match("/^SHOW TABLES LIKE '(.+)'$/", $sql, $m)) {
             $name = stripslashes($m[1]);
-            $found = $this->db->querySingle("SELECT name FROM sqlite_master WHERE type = 'table' AND name = " . $this->quote($name));
-            return $found ? array((object) array('name' => $found)) : array();
+            $found = $this->db->querySingle("SELECT name FROM sqlite_master WHERE type = 'table' AND name = " . $this->quote($name) . ' COLLATE NOCASE');
+            return $found ? array((object) array('name' => strtolower($found))) : array(); // as a Windows server answers
         }
         $result = $this->db->query($this->translate($sql));
         $rows = array();

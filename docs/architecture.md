@@ -86,6 +86,7 @@ Media Duplicate Manager's `docs/architecture.md`, "Fingerprints", is the referen
 | Option | `honeill_mdg_caught_up`, `_lock` | When the library was first finished (0 while it isn't); the step now running |
 | Option | `honeill_mdg_upgraded`, `_log_level`, `_log_db`, `_telemetry`, `_telemetry_counts`, `_telemetry_counts_list`, `_telemetry_counts_asked`, `_telemetry_forget`, `_install_id` | The upgrade marker, and the shared logger and telemetry |
 | Transient | `honeill_mdg_notice_{user}` | A one-shot notice |
+| Transient | `honeill_mdg_log_refused` | Set for an hour when the database refuses the log's table, so it isn't asked for on every request |
 | Cron | `honeill_mdg_daily`, `_catch_up`, `_telemetry_send`, `_telemetry_forget` | |
 
 Nothing is stored about an image that wasn't uploaded, or about who chose what.

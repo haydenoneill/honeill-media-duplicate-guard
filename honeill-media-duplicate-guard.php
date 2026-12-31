@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: HONeill Media Duplicate Guard
- * Description: Stops duplicate images getting into your media library. Checks every image before it is uploaded and, if you already have it (or one that looks the same), lets you use that one instead.
+ * Description: Stops duplicate images getting into your media library. Checks each image you upload and, if you already have it (or one that looks the same), lets you use that one instead.
  * Version: 1.0.0
  * Author: Hayden O'Neill
  * License: GPLv2 or later
