@@ -6,8 +6,15 @@
   "companions": [],
   "alsoStores": ["honeill_media_fingerprints"],
   "screens": [
-    { "name": "Settings", "path": "/wp-admin/upload.php?page=honeill-media-duplicate-guard", "allow": ["administrator"] },
-    { "name": "Diagnostics", "path": "/wp-admin/upload.php?page=honeill-media-duplicate-guard&tab=diagnostics", "allow": ["administrator"] },
+    { "name": "Settings", "path": "/wp-admin/upload.php?page=honeill-media-duplicate-guard", "allow": ["administrator"], "states": [
+      { "name": "with duplicates caught and images left out", "setup": "update_option( 'honeill_mdg_totals', array( 'use' => 3, 'upload' => 1, 'skip' => 2, 'bytes' => 123456, 'exact' => 4, 'similar' => 2, 'similar_upload' => 1 ), false ); update_option( 'honeill_mdg_settings', array( 'strictness' => 4, 'folders' => array( '2019/03', 'press' ), 'types' => array( 'gif' ), 'ids' => array( 12 ) ), false );", "undo": "delete_option( 'honeill_mdg_totals' ); delete_option( 'honeill_mdg_settings' );" },
+      { "name": "still getting to know the library", "setup": "$u = wp_upload_dir(); $f = $u['path'] . '/e2e-state.png'; $i = imagecreatetruecolor( 40, 40 ); imagefill( $i, 0, 0, imagecolorallocate( $i, 200, 40, 40 ) ); imagepng( $i, $f ); wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'e2e-state', 'post_status' => 'inherit' ), $f ); update_option( 'honeill_mdg_caught_up', 0, true );", "undo": "foreach ( get_posts( array( 'post_type' => 'attachment', 'title' => 'e2e-state', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => -1 ) ) as $id ) { wp_delete_attachment( $id, true ); } update_option( 'honeill_mdg_caught_up', time(), true );" },
+      { "name": "the Plugins screen while it gets to know the library", "path": "/wp-admin/plugins.php", "within": "#wpbody-content .notice:has([data-honeill-mdg-progress])", "setup": "$u = wp_upload_dir(); $f = $u['path'] . '/e2e-state.png'; $i = imagecreatetruecolor( 40, 40 ); imagefill( $i, 0, 0, imagecolorallocate( $i, 200, 40, 40 ) ); imagepng( $i, $f ); wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'e2e-state', 'post_status' => 'inherit' ), $f ); update_option( 'honeill_mdg_caught_up', 0, true );", "undo": "foreach ( get_posts( array( 'post_type' => 'attachment', 'title' => 'e2e-state', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => -1 ) ) as $id ) { wp_delete_attachment( $id, true ); } update_option( 'honeill_mdg_caught_up', time(), true );" }
+    ] },
+    { "name": "Diagnostics", "path": "/wp-admin/upload.php?page=honeill-media-duplicate-guard&tab=diagnostics", "allow": ["administrator"], "states": [
+      { "name": "recording everything", "setup": "Honeill_MDG_Logger::set_level( Honeill_MDG_Logger::DEBUG );", "undo": "Honeill_MDG_Logger::set_level( Honeill_MDG_Logger::WARNING );" },
+      { "name": "nothing recorded yet", "setup": "Honeill_MDG_Logger::clear();", "undo": "Honeill_MDG_Logger::error( 'e2e', 'An example of a problem.', array( 'tries' => 2 ) );" }
+    ] },
     { "name": "Help", "path": "/wp-admin/upload.php?page=honeill-media-duplicate-guard&tab=help", "allow": ["administrator"] }
   ],
   "adminPost": [
